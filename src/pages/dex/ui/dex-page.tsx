@@ -25,7 +25,7 @@ const Summary = ({ title, error }: { title: string; error: unknown }) => (
 );
 
 /** 도감 한 칸. 사진이 없으면 아이콘을 보여 주고, to가 있으면 칸 전체가 링크입니다. */
-const DexCard = ({ number, title, icon, photo, to, children }: { number?: number; title: string; icon: IconName; photo?: ReactNode; to?: string; children: ReactNode }) => {
+const DexCard = ({ number, title, icon, photo, to, children }: { number?: number; title?: string; icon: IconName; photo?: ReactNode; to?: string; children: ReactNode }) => {
   const body = (
     <>
       {photo ?? (
@@ -35,7 +35,7 @@ const DexCard = ({ number, title, icon, photo, to, children }: { number?: number
       )}
       <span className="flex flex-col gap-2 p-5">
         {number !== undefined && <span className="mono-label">{`No.${number}`}</span>}
-        <h3 className="title text-lg break-words">{title}</h3>
+        {title && <h3 className="title text-lg break-words">{title}</h3>}
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-8 gap-y-1 text-[0.8125rem]">{children}</dl>
       </span>
     </>
@@ -69,8 +69,8 @@ const NO_MENU: DexMenu[] = [];
 /** 끝까지 내리면 다음 카드를 붙이는 자리 */
 const DexEnd = ({ end }: { end: RefObject<HTMLDivElement | null> }) => <div ref={end} aria-hidden="true" className="h-px" />;
 
-/** 표지 도감. */
-const CoverDex = () => {
+/** 표지 도감. 검색 가능하고, 이미지가 뷰포트 가득 차게 확대됩니다. */
+const CoverDex = ({ keyword }: { keyword: string }) => {
   const [isZoomed, setIsZoomed] = useState(false);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
@@ -82,59 +82,54 @@ const CoverDex = () => {
     }
   }, [isZoomed]);
 
+  const visible = useMemo(() => matches(keyword, '월간어부 (2026년 12월호)') ? [{ key: 'cover' }] : [], [keyword]);
+
   return (
     <>
       <Summary title="표지 도감" error={null} />
+      {!matches(keyword, '월간어부 (2026년 12월호)') && <p role="status" className="cell-body text-muted">'{keyword.trim()}'에 맞는 표지가 없습니다.</p>}
       <ol className="dex-grid">
-        <DexCard
-          title="표지 모델"
-          icon="layers"
-          photo={
-            <>
-              <button
-                type="button"
-                className="flex h-full w-full items-center justify-center bg-surface outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                onClick={() => setIsZoomed(true)}
-                aria-label="표지 이미지 확대"
-              >
-                <img
-                  src="/cover-dex.jpg"
-                  alt="월간어부 (2026년 12월호)"
-                  className="aspect-[4/3] w-full h-auto object-contain cursor-pointer hover:opacity-90 transition-opacity"
-                  loading="lazy"
-                />
-              </button>
-              {isZoomed && (
-                <dialog
-                  ref={dialogRef}
-                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-animate"
-                  onClose={() => setIsZoomed(false)}
-                >
-                  <div className="relative flex max-h-[90vh] max-w-full items-center justify-center">
-                    <button
-                      type="button"
-                      className="flex w-full h-full max-h-[90vh] items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-white"
-                      onClick={() => setIsZoomed(false)}
-                      aria-label="이미지 닫기"
-                    >
-                      <img
-                        src="/cover-dex.jpg"
-                        alt="월간어부 (2026년 12월호) 확대"
-                        className="max-h-[90vh] w-full h-auto object-contain animate-fade-in"
-                      />
-                    </button>
-                  </div>
-                </dialog>
-              )}
-            </>
-          }
-        >
-          <dt className="mono-label">제목</dt>
-          <dd>월간어부 (2026년 12월호)</dd>
-          <dt className="mono-label">표지 모델</dt>
-          <dd>김 조사</dd>
-        </DexCard>
+        {visible.map(({ key }) => (
+          <li key={key} className="flex flex-col bg-paper">
+            <button
+              type="button"
+              className="flex h-full w-full items-center justify-center bg-surface outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              onClick={() => setIsZoomed(true)}
+              aria-label="표지 이미지 확대"
+            >
+              <img
+                src="/cover-dex.jpg"
+                alt="월간어부 (2026년 12월호)"
+                className="aspect-[4/3] w-full h-auto object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                loading="lazy"
+              />
+            </button>
+          </li>
+        ))}
       </ol>
+      {isZoomed && (
+        <dialog
+          ref={dialogRef}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-animate"
+          onClose={() => setIsZoomed(false)}
+        >
+          <div className="relative flex h-screen w-screen items-center justify-center">
+            <button
+              type="button"
+              className="absolute right-4 top-4 z-50 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white outline-none hover:bg-black/80 focus-visible:ring-2 focus-visible:ring-white"
+              onClick={() => setIsZoomed(false)}
+              aria-label="이미지 닫기"
+            >
+              <Icon name="close" size={20} />
+            </button>
+            <img
+              src="/cover-dex.jpg"
+              alt="월간어부 (2026년 12월호) 확대"
+              className="max-h-[90vh] w-auto h-auto object-contain animate-fade-in"
+            />
+          </div>
+        </dialog>
+      )}
     </>
   );
 };
@@ -242,8 +237,8 @@ const MenuDex = ({ keyword }: { keyword: string }) => {
 /** 도감: 어종, 표지, 메뉴를 탭으로 나냅니다. */
 export const DexPage = () => {
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('fish');
-  // 찾는 말은 탭마다 따로 기억합니다. 표지 도감은 검색하지 않습니다.
-  const [keywords, setKeywords] = useState({ fish: '', menu: '' });
+  // 찾는 말은 탭마다 따로 기억합니다.
+  const [keywords, setKeywords] = useState({ fish: '', cover: '', menu: '' });
 
   return (
     <div>
@@ -258,9 +253,17 @@ export const DexPage = () => {
             </button>
           ))}
         </div>
-        {/* 탭마다 따로 찾고, 탭 아래에 붙어 스크롤해도 보입니다. 표지 도감은 검색하지 않습니다. */}
+        {/* 탭마다 따로 찾고, 탭 아래에 붙어 스크롤해도 보입니다. */}
         <div className="dex-search">
-          {tab !== 'cover' && (
+          {tab === 'cover' ? (
+            <SearchField
+              key={tab}
+              label="표지 찾기"
+              placeholder="표지로 찾기"
+              value={keywords[tab]}
+              onChange={(value) => setKeywords((current) => ({ ...current, [tab]: value }))}
+            />
+          ) : (
             <SearchField
               key={tab}
               label={tab === 'fish' ? '어종 찾기 (어종·조사·장소)' : '음식 찾기 (음식·장소)'}
@@ -271,7 +274,7 @@ export const DexPage = () => {
           )}
         </div>
       </div>
-      {tab === 'fish' ? <FishDex keyword={keywords.fish} /> : tab === 'cover' ? <CoverDex /> : <MenuDex keyword={keywords.menu} />}
+      {tab === 'fish' ? <FishDex keyword={keywords.fish} /> : tab === 'cover' ? <CoverDex keyword={keywords.cover} /> : <MenuDex keyword={keywords.menu} />}
     </div>
   );
 };
