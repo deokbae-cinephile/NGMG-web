@@ -223,23 +223,13 @@ export const DexPage = () => {
         </div>
         {/* 탭마다 따로 찾고, 탭 아래에 붙어 스크롤해도 보입니다. */}
         <div className="dex-search">
-          {tab === 'cover' ? (
-            <SearchField
-              key={tab}
-              label="표지 찾기"
-              placeholder="연도, 월로 찾기"
-              value={keywords[tab]}
-              onChange={(value) => setKeywords((current) => ({ ...current, [tab]: value }))}
-            />
-          ) : (
-            <SearchField
-              key={tab}
-              label={tab === 'fish' ? '어종 찾기 (어종·조사·장소)' : '음식 찾기 (음식·장소)'}
-              placeholder={tab === 'fish' ? '어종·조사·장소로 찾기' : '음식·장소로 찾기'}
-              value={keywords[tab]}
-              onChange={(value) => setKeywords((current) => ({ ...current, [tab]: value }))}
-            />
-          )}
+          <SearchField
+            key={tab}
+            label={tab === 'cover' ? '표지 찾기' : tab === 'fish' ? '어종 찾기 (어종·조사·장소)' : '음식 찾기 (음식·장소)'}
+            placeholder="검색어를 입력해 주세요."
+            value={keywords[tab]}
+            onChange={(value) => setKeywords((current) => ({ ...current, [tab]: value }))}
+          />
         </div>
       </div>
       {tab === 'fish' ? <FishDex keyword={keywords.fish} /> : tab === 'cover' ? <CoverDex keyword={keywords.cover} /> : <MenuDex keyword={keywords.menu} />}
