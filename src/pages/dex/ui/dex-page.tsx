@@ -69,7 +69,7 @@ const NO_MENU: DexMenu[] = [];
 /** 끝까지 내리면 다음 카드를 붙이는 자리 */
 const DexEnd = ({ end }: { end: RefObject<HTMLDivElement | null> }) => <div ref={end} aria-hidden="true" className="h-px" />;
 
-/** 표지 도감. 검색 가능하고, 타이틀 영역에 '월간어부 (2026년 12월호)'를 표시합니다. */
+/** 표지 도감. 연도·월로 찾고, 이미지가 칸 가득 차게 채워집니다. */
 const CoverDex = ({ keyword }: { keyword: string }) => {
   const visible = useMemo(() => matches(keyword, '월간어부 (2026년 12월호)') ? [{ key: 'cover' }] : [], [keyword]);
 
@@ -81,13 +81,12 @@ const CoverDex = ({ keyword }: { keyword: string }) => {
         {visible.map(({ key }) => (
           <DexCard
             key={key}
-            title="월간어부 (2026년 12월호)"
             icon="layers"
             photo={
               <img
                 src="/cover-dex.jpg"
                 alt="월간어부 (2026년 12월호)"
-                className="aspect-[4/3] w-full h-auto object-contain"
+                className="aspect-[3/4] w-full h-full object-cover"
                 loading="lazy"
               />
             }
@@ -225,7 +224,7 @@ export const DexPage = () => {
             <SearchField
               key={tab}
               label="표지 찾기"
-              placeholder="월간어부"
+              placeholder="연도, 월로 찾기"
               value={keywords[tab]}
               onChange={(value) => setKeywords((current) => ({ ...current, [tab]: value }))}
             />
