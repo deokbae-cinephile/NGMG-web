@@ -17,13 +17,21 @@ import {
 } from '@/entities/record/model';
 import { ANGLERS } from '@/shared/api';
 
+// test-only type for pendingRating
+type PendingRatingRecord = {
+  solo_angler?: string | null;
+  angler_ratings?: Record<string, number>;
+  menu_items?: Array<{ angler_ratings?: Record<string, number> }>;
+};
+
 describe('fishLabel', () => {
   it('어종과 길이를 포맷한다', () => {
     expect(fishLabel({ species: '감성돔', length_cm: 38.5 })).toBe('감성돔 38.5cm');
   });
 
   it('어종이 없으면 "물고기"로 표시한다', () => {
-    expect(fishLabel({ species: null as any, length_cm: 20 })).toBe('물고기 20cm');
+    const fish = { species: null as unknown as string, length_cm: 20 };
+    expect(fishLabel(fish)).toBe('물고기 20cm');
   });
 });
 
@@ -54,19 +62,21 @@ describe('recordSearchFilter', () => {
 
 describe('summarizeRecords', () => {
   it('기록 수, 평균 평점, 마지막 방문일을 반환한다', () => {
-    const records = [
+    const records: { visited_on: string; rating: number[] | null }[] = [
       { visited_on: '2026-11-01', rating: [4] },
       { visited_on: '2026-11-15', rating: [5] },
     ];
-    const result = summarizeRecords(records);
+    const result = summarizeRecords(records as Parameters<typeof summarizeRecords>[0]);
     expect(result.count).toBe(2);
     expect(result.averageRating).toBe(4.5);
     expect(result.lastVisited).toBe('2026-11-15');
   });
 
   it('평점이 없으면 averageRating은 null이다', () => {
-    const records = [{ visited_on: '2026-11-01', rating: null }];
-    const result = summarizeRecords(records);
+    const records: { visited_on: string; rating: number[] | null }[] = [
+      { visited_on: '2026-11-01', rating: null },
+    ];
+    const result = summarizeRecords(records as Parameters<typeof summarizeRecords>[0]);
     expect(result.averageRating).toBeNull();
   });
 });
@@ -169,29 +179,29 @@ describe('pendingRatingText', () => {
 
 describe('pendingRating', () => {
   it('부분 평점이 있으면 true를 반환한다', () => {
-    const record = {
+    const record: PendingRatingRecord = {
       solo_angler: null,
       angler_ratings: { '김 조사': 4 },
       menu_items: [],
     };
-    expect(pendingRating(record as any)).toBe(true);
+    expect(pendingRating(record)).toBe(true);
   });
 
   it('모든 사람이 평점을 주면 false를 반환한다', () => {
-    const record = {
+    const record: PendingRatingRecord = {
       solo_angler: null,
       angler_ratings: { '김 조사': 4, '류 조사': 5 },
       menu_items: [],
     };
-    expect(pendingRating(record as any)).toBe(false);
+    expect(pendingRating(record)).toBe(false);
   });
 
   it('혼자 다녀온 기록은 기다리지 않는다', () => {
-    const record = {
+    const record: PendingRatingRecord = {
       solo_angler: '김 조사',
       angler_ratings: { '김 조사': 4 },
       menu_items: [],
     };
-    expect(pendingRating(record as any)).toBe(false);
+    expect(pendingRating(record)).toBe(false);
   });
 });
