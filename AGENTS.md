@@ -70,27 +70,10 @@ documents/     문서(development.md 개발 가이드, onboarding.md 코드 둘�
 
 세 값은 브라우저에 공개되는 값입니다. 데이터는 RLS가 보호합니다.
 
-## 배포
-
-GitHub Pages(https://ngmg.kr/)에 배포합니다. `.github/workflows/deploy.yml`이 **main에 푸시(병합)될 때**와 **수동 실행(`workflow_dispatch`)** 때 배포합니다. 수동 실행은 고른 브랜치의 코드를 배포하므로 main 외 브랜치로 실행하지 않습니다.
-
-## 버전과 릴리스
-
-1. PR 안에서 `package.json`의 `version`과 `CHANGELOG.md`의 새 절(`## x.y.z - 날짜`)을 함께 고칩니다.
-2. merge 뒤 Deploy가 끝나고 사이트를 확인하면 `vX.Y.Z` 태그를 만들어 올리고, CHANGELOG의 그 절을 GitHub 릴리스 노트로 공개합니다.
-
-   ```bash
-   git tag vX.Y.Z && git push origin vX.Y.Z
-   # CHANGELOG에서 '## X.Y.Z' 절만 잘라 임시 파일로 만든 뒤 릴리스 노트로 씁니다.
-   awk '/^## X\.Y\.Z/{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > /tmp/release-notes.md
-   gh release create vX.Y.Z --title vX.Y.Z --notes-file /tmp/release-notes.md --latest
-   ```
-
 ## 확인 명령
 
 ```bash
 gh pr checks <번호>                                         # PR의 CI 결과
 gh run list --workflow Deploy -L 1                          # 최근 배포: completed / success인지
-curl -s -o /dev/null -w "%{http_code}\n" https://ngmg.kr/   # 운영 사이트 200인지
 gh release list -L 1                                        # 방금 버전이 Latest인지
 ```
