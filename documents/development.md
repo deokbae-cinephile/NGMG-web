@@ -100,14 +100,6 @@ supabase db query --remote "select vault.create_secret('<CRON_SECRET>', 'notify_
 2. **플랫폼 > Web**에 `https://ngmg.kr`과 `https://www.ngmg.kr`을 등록합니다. (Kakao 콘솔이 localhost를 거절해 로컬에서는 지도가 뜨지 않을 수 있습니다.)
 3. **JavaScript 키**를 `VITE_KAKAO_MAP_KEY`에 넣습니다.
 
-## 배포 (GitHub Pages)
-
-1. 저장소 Pages의 Source는 **GitHub Actions**로 설정되어 있습니다.
-2. **Settings > Secrets and variables > Actions**에 위 환경 변수 3개를 넣습니다. 3개가 모두 없으면 `deploy.yml`이 웹 데모(`build:demo`)를 배포하고, 일부만 있으면 실패합니다.
-3. `main`에 올리거나 **Actions > Deploy**를 다시 실행하면 배포됩니다. 주소는 `https://ngmg.kr`입니다.
-
-사용자 도메인은 저장소 **Settings > Pages > Custom domain**에 `ngmg.kr`로 걸려 있고, DNS는 hosting.kr에서 A 레코드 4개(`185.199.108~111.153`)와 `www` CNAME(`deokbae-cinephile.github.io`)으로 연결합니다. 도메인을 바꾸면 `supabase/config.toml`의 `site_url`과 Kakao 플랫폼 도메인도 함께 바꿉니다. 새로고침을 지원하려고 빌드할 때 `scripts/spa-pages.mjs`가 `index.html`을 `404.html`과 화면 주소별 파일(`schedule.html`, `stats.html` 등)로 복사합니다. GitHub Pages는 `/schedule` 요청에 `schedule.html`을 200으로 돌려주므로 브라우저 콘솔에 404가 남지 않습니다. 장소 상세는 `/place?id=<id>`라 `place.html`이 200으로 받습니다. 예전 주소(`/places/<id>`)처럼 정해지지 않은 주소만 `404.html`이 맡고, 앱이 뜬 뒤 새 주소로 넘깁니다. 화면 주소를 새로 만들면 이 스크립트의 목록에도 넣습니다.
-
 ## PR 리뷰
 
 `main`에는 브랜치와 PR로 올리고, 검사(CI `check`, CodeRabbit)가 통과하면 squash로 merge합니다. CodeRabbit이 `main` 대상 PR을 자동으로 리뷰하며, 기준은 `.coderabbit.yaml`에 있습니다. 초안(Draft) PR은 자동 리뷰에서 제외됩니다. Ready로 바꾼 뒤에도 리뷰가 시작되지 않으면 PR에 `@coderabbitai review` 댓글을 남겨 요청합니다.

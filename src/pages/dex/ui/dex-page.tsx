@@ -7,6 +7,7 @@ import { useBatches } from '../lib/use-batches';
 
 const TABS = [
   { value: 'fish', label: '어종 도감' },
+  { value: 'cover', label: '표지 도감' },
   { value: 'menu', label: '음식 도감' },
 ] as const;
 
@@ -67,6 +68,19 @@ const NO_MENU: DexMenu[] = [];
 
 /** 끝까지 내리면 다음 카드를 붙이는 자리 */
 const DexEnd = ({ end }: { end: RefObject<HTMLDivElement | null> }) => <div ref={end} aria-hidden="true" className="h-px" />;
+
+/** 표지 도감. */
+const CoverDex = () => (
+  <>
+    <Summary title="표지 도감" error={null} />
+    <ol className="dex-grid">
+      <DexCard number={1} title="표지 도감" icon="layers" photo={<img src="/cover-dex.jpg" alt="표지 도감" className="aspect-[4/3] w-full bg-surface object-cover" />}>
+        <dt className="mono-label">제목</dt>
+        <dd>낚시 일정·기록 도감</dd>
+      </DexCard>
+    </ol>
+  </>
+);
 
 /** 잡아 본 어종을 모으고, 어종별 빅원의 길이와 잡은 조사를 보여 줍니다. */
 const FishDex = ({ keyword }: { keyword: string }) => {
@@ -168,10 +182,10 @@ const MenuDex = ({ keyword }: { keyword: string }) => {
   );
 };
 
-/** 도감: 어종과 메뉴를 탭으로 나눕니다. */
+/** 도감: 어종, 표지, 메뉴를 탭으로 나냅니다. */
 export const DexPage = () => {
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('fish');
-  // 찾는 말은 탭마다 따로 기억합니다.
+  // 찾는 말은 탭마다 따로 기억합니다. 표지 도감은 검색하지 않습니다.
   const [keywords, setKeywords] = useState({ fish: '', menu: '' });
 
   return (
@@ -180,25 +194,27 @@ export const DexPage = () => {
       <h1 className="sr-only">도감</h1>
       {/* 탭과 찾기 칸을 함께 위에 붙여 둡니다. */}
       <div className="sticky top-0 z-20 border-b border-line bg-paper">
-        <div role="group" aria-label="도감 고르기" className="grid grid-cols-2 border-b border-line">
+        <div role="group" aria-label="도감 고르기" className="grid grid-cols-3 border-b border-line">
           {TABS.map(({ value, label }) => (
             <button key={value} type="button" className="tab-button" aria-pressed={tab === value} onClick={() => setTab(value)}>
               {label}
             </button>
           ))}
         </div>
-        {/* 탭마다 따로 찾고, 탭 아래에 붙어 스크롤해도 보입니다. */}
+        {/* 탭마다 따로 찾고, 탭 아래에 붙어 스크롤해도 보입니다. 표지 도감은 검색하지 않습니다. */}
         <div className="dex-search">
-          <SearchField
-            key={tab}
-            label={tab === 'fish' ? '어종 찾기 (어종·조사·장소)' : '음식 찾기 (음식·장소)'}
-            placeholder={tab === 'fish' ? '어종·조사·장소로 찾기' : '음식·장소로 찾기'}
-            value={keywords[tab]}
-            onChange={(value) => setKeywords((current) => ({ ...current, [tab]: value }))}
-          />
+          {tab !== 'cover' && (
+            <SearchField
+              key={tab}
+              label={tab === 'fish' ? '어종 찾기 (어종·조사·장소)' : '음식 찾기 (음식·장소)'}
+              placeholder={tab === 'fish' ? '어종·조사·장소로 찾기' : '음식·장소로 찾기'}
+              value={keywords[tab]}
+              onChange={(value) => setKeywords((current) => ({ ...current, [tab]: value }))}
+            />
+          )}
         </div>
       </div>
-      {tab === 'fish' ? <FishDex keyword={keywords.fish} /> : <MenuDex keyword={keywords.menu} />}
+      {tab === 'fish' ? <FishDex keyword={keywords.fish} /> : tab === 'cover' ? <CoverDex /> : <MenuDex keyword={keywords.menu} />}
     </div>
   );
 };
