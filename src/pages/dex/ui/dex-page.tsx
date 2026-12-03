@@ -86,7 +86,7 @@ const CoverDex = ({ keyword }: { keyword: string }) => {
               <img
                 src="/cover-dex.jpg"
                 alt="월간어부 (2026년 12월호)"
-                className="aspect-[3/4] w-full h-full object-cover"
+                className="w-full h-full object-cover"
                 loading="lazy"
               />
             }
