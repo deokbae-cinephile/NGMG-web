@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode, type RefObject } from 'react';
+import { useMemo, useState, useRef, useEffect, type ReactNode, type RefObject } from 'react';
 import { formatRating, useFishDex, useMenuDex, useSignedPhotos, type DexEntry, type DexMenu } from '@/entities/record';
 import { formatDate, Link } from '@/shared/lib';
 import { CardGridSkeleton, ErrorText, Icon, SearchField, type IconName } from '@/shared/ui';
@@ -70,17 +70,74 @@ const NO_MENU: DexMenu[] = [];
 const DexEnd = ({ end }: { end: RefObject<HTMLDivElement | null> }) => <div ref={end} aria-hidden="true" className="h-px" />;
 
 /** 표지 도감. */
-const CoverDex = () => (
-  <>
-    <Summary title="표지 도감" error={null} />
-    <ol className="dex-grid">
-      <DexCard number={1} title="표지 도감" icon="layers" photo={<img src="/cover-dex.jpg" alt="표지 도감" className="aspect-[4/3] w-full bg-surface object-cover" />}>
-        <dt className="mono-label">제목</dt>
-        <dd>낚시 일정·기록 도감</dd>
-      </DexCard>
-    </ol>
-  </>
-);
+const CoverDex = () => {
+  const [isZoomed, setIsZoomed] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+
+  useEffect(() => {
+    if (isZoomed && dialogRef.current) {
+      dialogRef.current.showModal();
+    } else if (!isZoomed && dialogRef.current) {
+      dialogRef.current.close();
+    }
+  }, [isZoomed]);
+
+  return (
+    <>
+      <Summary title="표지 도감" error={null} />
+      <ol className="dex-grid">
+        <DexCard
+          title="표지 모델"
+          icon="layers"
+          photo={
+            <>
+              <button
+                type="button"
+                className="flex h-full w-full items-center justify-center bg-surface outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                onClick={() => setIsZoomed(true)}
+                aria-label="표지 이미지 확대"
+              >
+                <img
+                  src="/cover-dex.jpg"
+                  alt="월간어부 (2026년 12월호)"
+                  className="aspect-[4/3] w-full h-auto object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                  loading="lazy"
+                />
+              </button>
+              {isZoomed && (
+                <dialog
+                  ref={dialogRef}
+                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-animate"
+                  onClose={() => setIsZoomed(false)}
+                >
+                  <div className="relative flex max-h-[90vh] max-w-full items-center justify-center">
+                    <button
+                      type="button"
+                      className="flex w-full h-full max-h-[90vh] items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-white"
+                      onClick={() => setIsZoomed(false)}
+                      aria-label="이미지 닫기"
+                    >
+                      <img
+                        src="/cover-dex.jpg"
+                        alt="월간어부 (2026년 12월호) 확대"
+                        className="max-h-[90vh] w-full h-auto object-contain animate-fade-in"
+                      />
+                    </button>
+                  </div>
+                </dialog>
+              )}
+            </>
+          }
+        >
+          <dt className="mono-label">제목</dt>
+          <dd>월간어부 (2026년 12월호)</dd>
+          <dt className="mono-label">표지 모델</dt>
+          <dd>김 조사</dd>
+        </DexCard>
+      </ol>
+    </>
+  );
+};
 
 /** 잡아 본 어종을 모으고, 어종별 빅원의 길이와 잡은 조사를 보여 줍니다. */
 const FishDex = ({ keyword }: { keyword: string }) => {
