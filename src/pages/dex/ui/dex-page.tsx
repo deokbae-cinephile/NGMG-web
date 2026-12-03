@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef, useEffect, type ReactNode, type RefObject } from 'react';
+import { useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { formatRating, useFishDex, useMenuDex, useSignedPhotos, type DexEntry, type DexMenu } from '@/entities/record';
 import { formatDate, Link } from '@/shared/lib';
 import { CardGridSkeleton, ErrorText, Icon, SearchField, type IconName } from '@/shared/ui';
@@ -69,19 +69,8 @@ const NO_MENU: DexMenu[] = [];
 /** 끝까지 내리면 다음 카드를 붙이는 자리 */
 const DexEnd = ({ end }: { end: RefObject<HTMLDivElement | null> }) => <div ref={end} aria-hidden="true" className="h-px" />;
 
-/** 표지 도감. 검색 가능하고, 이미지가 뷰포트 가득 차게 확대됩니다. */
+/** 표지 도감. 검색 가능하고, 타이틀 영역에 '월간어부 (2026년 12월호)'를 표시합니다. */
 const CoverDex = ({ keyword }: { keyword: string }) => {
-  const [isZoomed, setIsZoomed] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
-
-  useEffect(() => {
-    if (isZoomed && dialogRef.current) {
-      dialogRef.current.showModal();
-    } else if (!isZoomed && dialogRef.current) {
-      dialogRef.current.close();
-    }
-  }, [isZoomed]);
-
   const visible = useMemo(() => matches(keyword, '월간어부 (2026년 12월호)') ? [{ key: 'cover' }] : [], [keyword]);
 
   return (
@@ -90,46 +79,23 @@ const CoverDex = ({ keyword }: { keyword: string }) => {
       {!matches(keyword, '월간어부 (2026년 12월호)') && <p role="status" className="cell-body text-muted">'{keyword.trim()}'에 맞는 표지가 없습니다.</p>}
       <ol className="dex-grid">
         {visible.map(({ key }) => (
-          <li key={key} className="flex flex-col bg-paper">
-            <button
-              type="button"
-              className="flex h-full w-full items-center justify-center bg-surface outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              onClick={() => setIsZoomed(true)}
-              aria-label="표지 이미지 확대"
-            >
+          <DexCard
+            key={key}
+            title="월간어부 (2026년 12월호)"
+            icon="layers"
+            photo={
               <img
                 src="/cover-dex.jpg"
                 alt="월간어부 (2026년 12월호)"
-                className="aspect-[4/3] w-full h-auto object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                className="aspect-[4/3] w-full h-auto object-contain"
                 loading="lazy"
               />
-            </button>
-          </li>
+            }
+          >
+            <></>
+          </DexCard>
         ))}
       </ol>
-      {isZoomed && (
-        <dialog
-          ref={dialogRef}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-animate"
-          onClose={() => setIsZoomed(false)}
-        >
-          <div className="relative flex h-screen w-screen items-center justify-center">
-            <button
-              type="button"
-              className="absolute right-4 top-4 z-50 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white outline-none hover:bg-black/80 focus-visible:ring-2 focus-visible:ring-white"
-              onClick={() => setIsZoomed(false)}
-              aria-label="이미지 닫기"
-            >
-              <Icon name="close" size={20} />
-            </button>
-            <img
-              src="/cover-dex.jpg"
-              alt="월간어부 (2026년 12월호) 확대"
-              className="max-h-[90vh] w-auto h-auto object-contain animate-fade-in"
-            />
-          </div>
-        </dialog>
-      )}
     </>
   );
 };
@@ -238,7 +204,7 @@ const MenuDex = ({ keyword }: { keyword: string }) => {
 export const DexPage = () => {
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('fish');
   // 찾는 말은 탭마다 따로 기억합니다.
-  const [keywords, setKeywords] = useState({ fish: '', cover: '', menu: '' });
+  const [keywords, setKeywords] = useState<Record<string, string>>({ fish: '', cover: '', menu: '' });
 
   return (
     <div>
@@ -259,7 +225,7 @@ export const DexPage = () => {
             <SearchField
               key={tab}
               label="표지 찾기"
-              placeholder="표지로 찾기"
+              placeholder="월간어부"
               value={keywords[tab]}
               onChange={(value) => setKeywords((current) => ({ ...current, [tab]: value }))}
             />
