@@ -24,8 +24,8 @@ const Summary = ({ title, error }: { title: string; error: unknown }) => (
   </>
 );
 
-/** 도감 한 칸. 사진이 없으면 아이콘을 보여 주고, to가 있으면 칸 전체가 링크입니다. */
-const DexCard = ({ number, title, icon, photo, to, children }: { number?: number; title?: string; icon: IconName; photo?: ReactNode; to?: string; children: ReactNode }) => {
+/** 도감 한 칸. 사진이 없으면 아이콘을 보여 주고, to가 있으면 칸 전체가 링크입니다. hideInfo는 표지 도감처럼 사진만 가득 채울 때 정보 칸을 숨깁니다. */
+const DexCard = ({ number, title, icon, photo, to, children, hideInfo }: { number?: number; title?: string; icon: IconName; photo?: ReactNode; to?: string; children: ReactNode; hideInfo?: boolean }) => {
   const body = (
     <>
       {photo ?? (
@@ -33,11 +33,13 @@ const DexCard = ({ number, title, icon, photo, to, children }: { number?: number
           <Icon name={icon} size={56} />
         </span>
       )}
-      <span className="flex flex-col gap-2 p-5">
-        {number !== undefined && <span className="mono-label">{`No.${number}`}</span>}
-        {title && <h3 className="title text-lg break-words">{title}</h3>}
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-8 gap-y-1 text-[0.8125rem]">{children}</dl>
-      </span>
+      {!hideInfo && (
+        <span className="flex flex-col gap-2 p-5">
+          {number !== undefined && <span className="mono-label">{`No.${number}`}</span>}
+          {title && <h3 className="title text-lg break-words">{title}</h3>}
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-8 gap-y-1 text-[0.8125rem]">{children}</dl>
+        </span>
+      )}
     </>
   );
   return (
@@ -90,6 +92,7 @@ const CoverDex = ({ keyword }: { keyword: string }) => {
                 loading="lazy"
               />
             }
+            hideInfo
           >
             <></>
           </DexCard>
