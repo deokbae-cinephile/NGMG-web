@@ -24,8 +24,26 @@ const Summary = ({ title, error }: { title: string; error: unknown }) => (
   </>
 );
 
-/** 도감 한 칸. 사진이 없으면 아이콘을 보여 주고, to가 있으면 칸 전체가 링크입니다. hideInfo는 표지 도감처럼 사진만 가득 채울 때 정보 칸을 숨깁니다. */
-const DexCard = ({ number, title, icon, photo, to, children, hideInfo }: { number?: number; title?: string; icon: IconName; photo?: ReactNode; to?: string; children: ReactNode; hideInfo?: boolean }) => {
+/** 도감 한 칸. 사진이 없으면 아이콘을 보여 주고, to가 있으면 칸 전체가 링크입니다. hideInfo는 표지 도감처럼 사진만 가득 채울 때 정보 칸을 숨깁니다. onClick이 있으면 클릭 이벤트를 처리합니다. */
+const DexCard = ({ 
+  number, 
+  title, 
+  icon, 
+  photo, 
+  to, 
+  children, 
+  hideInfo,
+  onClick 
+}: { 
+  number?: number; 
+  title?: string; 
+  icon: IconName; 
+  photo?: ReactNode; 
+  to?: string; 
+  children: ReactNode; 
+  hideInfo?: boolean;
+  onClick?: () => void;
+}) => {
   const body = (
     <>
       {photo ?? (
@@ -49,7 +67,13 @@ const DexCard = ({ number, title, icon, photo, to, children, hideInfo }: { numbe
           {body}
         </Link>
       ) : (
-        body
+        <button 
+          type="button" 
+          className="flex h-full flex-col text-left hover:bg-surface" 
+          onClick={onClick}
+        >
+          {body}
+        </button>
       )}
     </li>
   );
@@ -73,31 +97,51 @@ const DexEnd = ({ end }: { end: RefObject<HTMLDivElement | null> }) => <div ref=
 
 /** 표지 도감. 연도·월로 찾고, 이미지가 칸 가득 차게 채워집니다. */
 const CoverDex = ({ keyword }: { keyword: string }) => {
-  const visible = useMemo(() => matches(keyword, '월간어부 (2026년 12월호)') ? [{ key: 'cover' }] : [], [keyword]);
+  const visible = useMemo(() => matches(keyword, '월간어부 (2026년 12월호)') ? [{ key: 'cover', src: '/cover-dex.jpg', alt: '월간어부 (2026년 12월호)' }] : [], [keyword]);
+  const [zoomImage, setZoomImage] = useState<string | null>(null);
 
   return (
     <>
       <Summary title="표지 도감" error={null} />
       {!matches(keyword, '월간어부 (2026년 12월호)') && <p role="status" className="cell-body text-muted">'{keyword.trim()}'에 맞는 표지가 없습니다.</p>}
       <ol className="dex-grid">
-        {visible.map(({ key }) => (
+        {visible.map(({ key, src, alt }) => (
           <DexCard
             key={key}
             icon="layers"
             photo={
               <img
-                src="/cover-dex.jpg"
-                alt="월간어부 (2026년 12월호)"
+                src={src}
+                alt={alt}
                 className="w-full h-full object-cover"
                 loading="lazy"
               />
             }
             hideInfo
+            onClick={() => setZoomImage(src)}
           >
             <></>
           </DexCard>
         ))}
       </ol>
+      {zoomImage && (
+        <div 
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 cursor-zoom-out" 
+          onClick={() => setZoomImage(null)}
+        >
+          <div className="relative max-w-full max-h-full" onClick={(e) => e.stopPropagation()}>
+            <img src={zoomImage} alt="확대된 표지" className="max-h-[90vh] w-auto object-contain" />
+            <button 
+              type="button" 
+              className="absolute -top-2 -right-2 bg-paper rounded-full p-1 shadow-lg"
+              onClick={() => setZoomImage(null)}
+              aria-label="닫기"
+            >
+              <Icon name="close" size={24} />
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 };
