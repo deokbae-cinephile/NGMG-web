@@ -1,5 +1,5 @@
 /** 표지 도감. 연도·월로 찾고, 이미지가 칸 가득 차게 채워집니다. */
-const CoverDex = ({ keyword }: { keyword: string }) => {
+export const CoverDex = ({ keyword }: { keyword: string }) => {
   const visible = useMemo(() => matches(keyword, '월간어부 (2026년 12월호)') ? [{ key: 'cover', src: '/cover-dex.jpg', alt: '월간어부 (2026년 12월호)' }] : [], [keyword]);
   const [zoomImage, setZoomImage] = useState<string | null>(null);
 
