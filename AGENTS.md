@@ -8,6 +8,8 @@
 - **Git:** `main`에 직접 커밋하지 않습니다. 최신 `main`에서 `feat/…`, `fix/…`, `docs/…` 같은 브랜치를 만들고 PR로 합칩니다. 커밋은 Conventional Commits(`feat: 한국어 요약`)를 따릅니다.
 - **버전·기록:** Semantic Versioning(주.부.수), 변경은 `CHANGELOG.md`(Keep a Changelog)에 적습니다.
 - 사용자의 진행 중인 작업을 건드리지 않고, 비밀값·`.env`를 커밋하지 않습니다.
+- **작업 완료 시:** 테스트(`pnpm typecheck`, `pnpm lint`, `pnpm test`) 진행하고 기능 또는 단위별 커밋합니다.
+- **병합 완료 시:** `documents/ROADMAP.md`에서 작업 내역을 업데이트합니다.
 
 ## 명령
 
