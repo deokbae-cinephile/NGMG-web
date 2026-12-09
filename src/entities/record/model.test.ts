@@ -79,6 +79,11 @@ describe('summarizeRecords', () => {
     const result = summarizeRecords(records as Parameters<typeof summarizeRecords>[0]);
     expect(result.averageRating).toBeNull();
   });
+
+  it('빈 배열은 count 0, averageRating null, lastVisited null을 반환한다', () => {
+    const result = summarizeRecords([]);
+    expect(result).toEqual({ count: 0, averageRating: null, lastVisited: null });
+  });
 });
 
 describe('formatMenu', () => {
@@ -98,6 +103,10 @@ describe('formatMenu', () => {
     const items: { name: string; price: string }[] = [{ name: '  ', price: '1000' }, { name: '회', price: '15000' }];
     const result = formatMenu(items);
     expect(result).toBe('회 15000원');
+  });
+
+  it('빈 배열은 빈 문자열을 반환한다', () => {
+    expect(formatMenu([])).toBe('');
   });
 });
 
@@ -133,7 +142,7 @@ describe('combinedRating', () => {
     expect(combinedRating(ratings, ANGLERS)).toBe(4.5);
   });
 
-  it('아직 모든 사람이平점을 주지 않으면 null을 반환한다', () => {
+  it('아직 모든 사람이 평점을 주지 않으면 null을 반환한다', () => {
     const ratings = { '김 조사': 4 };
     expect(combinedRating(ratings, ANGLERS)).toBeNull();
   });
@@ -203,5 +212,14 @@ describe('pendingRating', () => {
       menu_items: [],
     };
     expect(pendingRating(record)).toBe(false);
+  });
+
+  it('메뉴 항목에 부분 평점이 있으면 true를 반환한다', () => {
+    const record: PendingRatingRecord = {
+      solo_angler: null,
+      angler_ratings: {},
+      menu_items: [{ angler_ratings: { '김 조사': 4 } }],
+    };
+    expect(pendingRating(record)).toBe(true);
   });
 });
