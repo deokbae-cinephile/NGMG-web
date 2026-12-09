@@ -79,6 +79,12 @@ describe('normalizeDateKey', () => {
     const today = toDateKey(new Date());
     expect(result).toBe(today);
   });
+
+  it('빈 문자열은 오늘 날짜를 반환한다', () => {
+    const result = normalizeDateKey('');
+    const today = toDateKey(new Date());
+    expect(result).toBe(today);
+  });
 });
 
 describe('formatDday', () => {
@@ -122,6 +128,11 @@ describe('eachDay', () => {
     const result = eachDay('2026-11-27', '2026-11-27');
     expect(result).toEqual(['2026-11-27']);
   });
+
+  it('시작일이 끝일보다 늦으면 빈 배열을 반환한다', () => {
+    const result = eachDay('2026-11-30', '2026-11-27');
+    expect(result).toEqual([]);
+  });
 });
 
 describe('formatStay', () => {
@@ -145,5 +156,9 @@ describe('formatDateRange', () => {
 
   it('시작일과 끝일이 같으면 하루만 표시한다', () => {
     expect(formatDateRange('2026-11-27', '2026-11-27')).toBe('2026년 11월 27일 (금)');
+  });
+
+  it('연도가 다르면 끝 일에 연도를 표시한다', () => {
+    expect(formatDateRange('2026-12-30', '2027-01-02')).toBe('2026년 12월 30일 (수) – 2027년 1월 2일 (토)');
   });
 });
