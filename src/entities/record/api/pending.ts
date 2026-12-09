@@ -1,8 +1,8 @@
 /** 평점 대기(한 사람만 평점을 준 기록). 앱 머리의 건수 표시에서도 써서 가볍게 따로 둡니다. */
 
 import { useQuery } from '@tanstack/react-query';
-import { ANGLERS, supabase, type AnglerRatings } from '@/shared/api';
-import { isPartialRating, missingRaters } from '../model';
+import { ANGLERS, supabase } from '@/shared/api';
+import { isPartialRating, missingRaters, type AnglerRatings } from '../model';
 
 /** waiting: 기록이나 메뉴에 아직 평점을 주지 않은 조사 */
 export type PendingRating = { id: string; visited_on: string; place: { name: string }; waiting: string[] };
