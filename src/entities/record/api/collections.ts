@@ -1,7 +1,8 @@
 /** 통계·도감·사진 모음처럼 여러 기록을 모아 보는 조회 */
 
 import { useQuery } from '@tanstack/react-query';
-import { ANGLERS, supabase, type AnglerRatings, type FishCatch } from '@/shared/api';
+import { ANGLERS, supabase } from '@/shared/api';
+import type { AnglerRatings, FishCatch } from '../model';
 
 /** 자주 간 장소 한 줄. rank는 횟수가 같으면 같은 순위입니다(1, 1, 1, 4). rating은 평점을 준 기록의 평균입니다. */
 export type PlaceRank = { id: string; name: string; count: number; rating?: number; rank: number };

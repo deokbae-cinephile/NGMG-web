@@ -1,8 +1,8 @@
 /** 기록 목록 조회: 전체 기록, 장소별, 날짜별, 장소 평점, 기록한 일정 */
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { supabase, type CalendarEvent, type PlaceKind, type PlaceRecord } from '@/shared/api';
-import { cleanKeyword, recordSearchFilter } from '../model';
+import { supabase, type CalendarEvent, type PlaceKind } from '@/shared/api';
+import { cleanKeyword, recordSearchFilter, type PlaceRecord } from '../model';
 import { PAGE_SIZE, SELECT, withPhotoUrls, type Row } from './shared';
 
 /** 전체 기록 찾기 조건. 모두 함께 맞아야 합니다. */

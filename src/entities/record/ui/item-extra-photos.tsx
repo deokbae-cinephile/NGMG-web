@@ -1,4 +1,4 @@
-import type { FishCatch } from '@/shared/api';
+import type { FishCatch } from '../model';
 
 /** 물고기·음식의 대표 사진 다음 사진들(최대 4장)을 작게 늘어놓습니다. 누르면 새 창에서 크게 봅니다. */
 export const ItemExtraPhotos = ({ photos, label }: { photos: FishCatch['extra_photos']; label: string }) =>
