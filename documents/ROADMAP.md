@@ -37,7 +37,7 @@
 | **2.1** | 코드 품질 | `kakao.ts`의 `any[]` 타입 제거 (카카오 SDK 콜백 2곳) | @dev | 1.0 | `DONE` | SDK 콜백 2곳을 `unknown` + 타입 가드로 대체. 전역 `Kakao` 타입도 구체적 인터페이스(`KakaoMapInstance`·`KakaoLatLng`·`KakaoMarkerClusterer`·`KakaoCustomOverlay` 등)로 정의하고 eslint-disable 제거 |
 | **2.2** | 테스트 커버리지 | 단위 테스트 확대: 페이지·위젯·피처 로직 (현재 7개 파일, 90건) | @dev | 3.0 | `DONE` | `pages/stats/model.ts`(withThisYear), `pages/map/model/pins.ts`(pinOffsets·clusterStyle), `pages/dex/model.ts`(toMenuEntry) 테스트 추가. 기존 entities·shared 레이어에 이어 페이지 레이어 커버리지 확대 |
 | **2.3** | 테스트 커버리지 | E2E 스펙 분할: `map.spec.ts` (789줄) 기능별 분리 | @dev | 1.5 | `DONE` | 7개 파일로 분할: `place.spec.ts`(9), `map-search.spec.ts`(3), `map-filter.spec.ts`(2), `map-tools.spec.ts`(4), `map-pins.spec.ts`(4), `map-weather.spec.ts`(5), `map-view.spec.ts`(8). 총 35개 테스트, 105건 실행(3뷰포트) |
-| **2.4** | 코드 품질 | ESLint에 타입 인식 규칙 추가 (`no-unsafe-*` 계열) | @dev | 1.0 | `DONE` | `no-unsafe-{assignment,call,member-access,return,argument,declaration-merging}` 6개 규칙 추가. 기존 코드에 65개 위반이 있어 임시로 `warn` 설정, 수정 후 `error`로 승격 필요 |
+| **2.4** | 코드 품질 | ESLint에 타입 인식 규칙 추가 (`no-unsafe-*` 계열) | @dev | 1.0 | `DONE` | `no-unsafe-{assignment,call,member-access,return,argument,declaration-merging}` 6개 규칙 추가 후 남은 위반을 모두 수정하고 `error`로 승격(PR #121). API 응답·DB 결과 타입 단언, `vite-env.d.ts` 환경 변수 선언, 가짜 서버·테스트 설정의 `any` 제거 |
 | **2.5** | 테스트 커버리지 | CI에 단위 테스트 실행 추가 (`pnpm test`) | @dev | 0.5 | `DONE` | ci.yml에 `pnpm run test` 단계 추가 (typecheck 다음, e2e 이전). 7개 파일, 90개 테스트 통과 확인 |
 
 ### Phase 3. 아키텍처 개선 및 신규 기능 개발
@@ -72,3 +72,4 @@
 | 2026-12-09 | Phase 2 작업 2.1·2.2 완료: `Kakao` 타입 구체화(eslint-disable 제거), 페이지 레이어 테스트 3개 파일 추가(90건) | kakao.ts의 `any` 제거 및 stats·map·dex 모델 테스트 작성. 2.3~2.5는 여전히 미착수 |
 | 2026-12-09 | Phase 2 작업 2.3~2.5 시작: E2E 스펙 7개 파일로 분할(35개 테스트), ESLint 타입 인식 규칙 6개 추가(`warn`), CI에 단위 테스트 단계 추가 | map.spec.ts(789줄)를 place·search·filter·tools·pins·weather·view 7개 파일로 분리. no-unsafe-* 계열 규칙 추가(기존 위반 65건으로 임시 warn). ci.yml에 `pnpm run test` 단계 추가 |
 | 2026-12-09 | Phase 2 작업 2.3~2.5 완료: E2E 스펙 분할·타입 인식 규칙·CI 단위 테스트 추가 (`DONE` 표시) | PR #119 병합. CI 환경 변수 설정 추가로 단위 테스트 통과 확인 |
+| 2026-12-09 | Phase 2 작업 2.4 후속 마감: 남은 no-unsafe-* 위반 모두 수정하고 규칙을 `error`로 승격 | PR #121 병합. API 응답·DB 결과 타입 단언 추가, `vite-env.d.ts`로 환경 변수 선언, 가짜 서버·테스트 설정의 `any`를 `unknown`+단언으로 대체. 버전 2.7.5 |
