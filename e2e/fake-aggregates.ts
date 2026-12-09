@@ -141,7 +141,10 @@ const pendingRatings = (db: Db, anglers: string[]) => {
 };
 
 /** GET으로 받은 배열 인자('{김 조사,류 조사}')를 목록으로 바꿉니다. */
-const list = (value: unknown) => (Array.isArray(value) ? value : String(value ?? '').replace(/^\{|\}$/g, '').split(',').filter(Boolean));
+const list = (value: unknown): string[] => {
+  if (Array.isArray(value)) return value as string[];
+  return String(value ?? '').replace(/^\{|\}$/g, '').split(',').filter(Boolean);
+};
 
 /** 집계 함수 이름이면 결과를, 아니면 undefined를 돌려줍니다. */
 export const aggregate = (db: Db, name: string, body: { target_year?: number | null; anglers?: unknown }) => {

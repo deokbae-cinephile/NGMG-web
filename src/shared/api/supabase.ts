@@ -29,9 +29,11 @@ type StorageResult<T> = { data: T | null; error: Error | null };
 const storageCall = async <T>(path: string, init: RequestInit): Promise<StorageResult<T>> => {
   try {
     const response = await authedFetch(`${url}/storage/v1${path}`, init);
-    const body = await response.json().catch(() => null);
+    // 응답 본문의 모양은 엔드포인트마다 다르므로 unknown으로 받아 필요한 곳에서만 단언한다.
+    const body = (await response.json().catch(() => null)) as { message?: string; error?: string } | T | null;
     if (response.ok) return { data: body as T, error: null };
-    return { data: null, error: new Error(body?.message ?? body?.error ?? `사진 저장소 요청 실패 (${response.status})`) };
+    const errBody = body as { message?: string; error?: string } | null;
+    return { data: null, error: new Error(errBody?.message ?? errBody?.error ?? `사진 저장소 요청 실패 (${response.status})`) };
   } catch (error) {
     return { data: null, error: error instanceof Error ? error : new Error(String(error)) };
   }

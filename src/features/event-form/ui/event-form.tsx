@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { type ChangeEvent, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { saveEvent } from '@/entities/event';
 import { closedReason, KIND_LABEL, PlaceSearch, savePlace, usePlaces } from '@/entities/place';
@@ -83,7 +83,7 @@ export const EventForm = ({ date, event, onDone }: Props) => {
           error={errors.date?.message}
           {...register('date', {
             required: '시작 날짜를 입력해 주세요.',
-            onChange: (change) => {
+            onChange: (change: ChangeEvent<HTMLInputElement>) => {
               if (getValues('end_date') < change.target.value) setValue('end_date', change.target.value); // 끝 날짜가 앞서지 않게 함께 옮깁니다.
             },
           })}

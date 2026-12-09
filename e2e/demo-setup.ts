@@ -13,7 +13,7 @@ globalThis.__DEMO_API__ = API; // vite.config.ts가 VITE_SUPABASE_URL을 이 값
 const STORE = 'ngmg-demo-db';
 const load = (): Seed | undefined => {
   try {
-    return JSON.parse(sessionStorage.getItem(STORE) ?? 'null') ?? undefined;
+    return (JSON.parse(sessionStorage.getItem(STORE) ?? 'null') as Seed | null) ?? undefined;
   } catch {
     return undefined;
   }
@@ -28,9 +28,9 @@ const save = () => {
   }
 };
 
-const parse = (text: string) => {
+const parse = (text: string): unknown => {
   try {
-    return JSON.parse(text);
+    return JSON.parse(text) as unknown;
   } catch {
     return null; // 사진 파일 같은 JSON이 아닌 본문
   }

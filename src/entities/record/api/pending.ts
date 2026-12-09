@@ -12,9 +12,9 @@ export const usePendingRatings = () =>
   useQuery({
     queryKey: ['records', 'pending-ratings'],
     queryFn: async (): Promise<PendingRating[]> => {
-      const { data, error } = await supabase.read('pending_ratings', { anglers: ANGLERS });
-      if (error) throw new Error('평점을 기다리는 기록을 불러오지 못했습니다.');
       type Row = { id: string; visited_on: string; place_name: string; angler_ratings: AnglerRatings | null; menu_ratings: (AnglerRatings | null)[] };
+      const { data, error } = (await supabase.read('pending_ratings', { anglers: ANGLERS })) as { data: Row[] | null; error: Error | null };
+      if (error) throw new Error('평점을 기다리는 기록을 불러오지 못했습니다.');
       return (data as Row[]).map((row) => {
         // 한 사람만 준 기록 평점과 메뉴 평점에서, 아직 주지 않은 사람을 모읍니다.
         const partial = [row.angler_ratings ?? {}, ...row.menu_ratings.map((ratings) => ratings ?? {})].filter((ratings) => isPartialRating(ratings));

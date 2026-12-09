@@ -37,7 +37,7 @@ type SaveInput = PlaceDraft & { photo?: File | null; removePhoto?: boolean; isNe
 export const savePlace = async ({ id, isNew, photo, removePhoto, ...values }: SaveInput) => {
   const previous = values.photo_path ?? null;
   const query = id && !isNew ? supabase.from('places').update(values).eq('id', id) : supabase.from('places').upsert({ ...values, id: id ?? crypto.randomUUID() });
-  const { data, error } = await query.select().single();
+  const { data, error } = (await query.select().single()) as { data: Place | null; error: Error | null };
   if (error) throw new Error('장소를 저장하지 못했습니다.');
   let saved = data as Place;
 
