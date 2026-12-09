@@ -1,8 +1,8 @@
 import { useEffect, useState, type RefObject } from 'react';
-import { getPreference, loadKakao, setPreference, type Kakao } from '@/shared/lib';
+import { getPreference, loadKakao, setPreference, type Kakao, type KakaoMapInstance, type KakaoMouseEvent } from '@/shared/lib';
 import { START_VIEW } from './pins';
 
-export type KakaoMap = { kakao: Kakao; instance: Kakao };
+export type KakaoMap = { kakao: Kakao; instance: KakaoMapInstance };
 
 /**
  * 지도 화면을 다시 열 때 다시 쓰는 지도. 카카오 지도는 지우는 방법이 없어 화면을 열 때마다 새로 만들면
@@ -57,7 +57,7 @@ export const useKakaoMap = (
           resizing = false;
         };
         fit();
-        const onClick = (event: Kakao) => {
+        const onClick = (event: KakaoMouseEvent) => {
           if (!latest.current.picking) return;
           latest.current.onPick(event.latLng.getLat(), event.latLng.getLng());
         };
