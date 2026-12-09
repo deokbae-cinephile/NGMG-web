@@ -3,7 +3,7 @@
 프로젝트의 중·장기 마일스톤, 페이즈(Phase)별 목표, 기능 단위 작업 분해 구조(WBS) 및 진행 현황을 관리하는 문서입니다.
 
 - **기준 일자:** 2026-12-09
-- **현재 단계:** Phase 1 완료 → Phase 2 — 코드 품질 및 테스트 커버리지 확대 (2.1·2.2 완료, 2.3~2.5 진행 예정)
+- **현재 단계:** Phase 1 완료 → Phase 2 — 코드 품질 및 테스트 커버리지 확대 (2.1·2.2 완료, 2.3~2.5 작업 중)
 - **전체 진행률:** `[████████░░] 78%` (핵심 기능 구축 완료, 품질·아키텍처 개선 진행 중)
 
 ---
@@ -36,9 +36,9 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **2.1** | 코드 품질 | `kakao.ts`의 `any[]` 타입 제거 (카카오 SDK 콜백 2곳) | @dev | 1.0 | `DONE` | SDK 콜백 2곳을 `unknown` + 타입 가드로 대체. 전역 `Kakao` 타입도 구체적 인터페이스(`KakaoMapInstance`·`KakaoLatLng`·`KakaoMarkerClusterer`·`KakaoCustomOverlay` 등)로 정의하고 eslint-disable 제거 |
 | **2.2** | 테스트 커버리지 | 단위 테스트 확대: 페이지·위젯·피처 로직 (현재 7개 파일, 90건) | @dev | 3.0 | `DONE` | `pages/stats/model.ts`(withThisYear), `pages/map/model/pins.ts`(pinOffsets·clusterStyle), `pages/dex/model.ts`(toMenuEntry) 테스트 추가. 기존 entities·shared 레이어에 이어 페이지 레이어 커버리지 확대 |
-| **2.3** | 테스트 커버리지 | E2E 스펙 분할: `map.spec.ts` (789줄) 기능별 분리 | @dev | 1.5 | `TODO` | `map-search.spec.ts`, `map-filter.spec.ts` 등으로 분리 (미착수, 파일 789줄 유지) |
-| **2.4** | 코드 품질 | ESLint에 타입 인식 규칙 추가 (`no-unsafe-*` 계열) | @dev | 1.0 | `TODO` | 현재 ESLint는 타입 오류를 잡지 못함 (lint 통과, typecheck 실패 상태 발생). `tseslint.configs.recommended`만 사용 중 |
-| **2.5** | 테스트 커버리지 | CI에 단위 테스트 실행 추가 (`pnpm test`) | @dev | 0.5 | `TODO` | 현재 CI는 lint·typecheck·e2e만 실행, 단위 테스트(`pnpm test`)는 워크플로우에 없음 |
+| **2.3** | 테스트 커버리지 | E2E 스펙 분할: `map.spec.ts` (789줄) 기능별 분리 | @dev | 1.5 | `IN_PROGRESS` | 7개 파일로 분할 완료: `place.spec.ts`(9), `map-search.spec.ts`(3), `map-filter.spec.ts`(2), `map-tools.spec.ts`(4), `map-pins.spec.ts`(4), `map-weather.spec.ts`(5), `map-view.spec.ts`(8). 총 35개 테스트, 105건 실행(3뷰포트) |
+| **2.4** | 코드 품질 | ESLint에 타입 인식 규칙 추가 (`no-unsafe-*` 계열) | @dev | 1.0 | `IN_PROGRESS` | `no-unsafe-{assignment,call,member-access,return,argument,declaration-merging}` 6개 규칙 추가. 기존 코드에 65개 위반이 있어 임시로 `warn` 설정, 수정 후 `error`로 승격 필요 |
+| **2.5** | 테스트 커버리지 | CI에 단위 테스트 실행 추가 (`pnpm test`) | @dev | 0.5 | `IN_PROGRESS` | ci.yml에 `pnpm run test` 단계 추가 (typecheck 다음, e2e 이전). 7개 파일, 90개 테스트 통과 확인 |
 
 ### Phase 3. 아키텍처 개선 및 신규 기능 개발
 | WBS ID | 대분류 (Epic) | 작업 항목 (Task) | 담당 | 공수(MD) | 상태 | 비고 |
@@ -70,3 +70,4 @@
 | 2026-12-08 | Phase 1 전체 완료 표시 (작업 1.1~1.5 `DONE`) | PR #115 병합, 로컬 main 갱신, stale 브랜치 8개 삭제, PR #114 닫힘 (표지 확대 기능 불필요) |
 | 2026-12-09 | Phase 2 진행 상태 반영: 마일스톤 `예정`→`진행 중`, 작업 2.1·2.2를 `IN_PROGRESS`로 갱신 | PR #117 병합(카카오 SDK 콜백 2곳 `unknown`+타입 가드, 단위 테스트 6건 추가) 확인. 전역 `Kakao = any` 타입과 페이지·위젯·피처 테스트는 미완, 2.3~2.5는 미착수 |
 | 2026-12-09 | Phase 2 작업 2.1·2.2 완료: `Kakao` 타입 구체화(eslint-disable 제거), 페이지 레이어 테스트 3개 파일 추가(90건) | kakao.ts의 `any` 제거 및 stats·map·dex 모델 테스트 작성. 2.3~2.5는 여전히 미착수 |
+| 2026-12-09 | Phase 2 작업 2.3~2.5 시작: E2E 스펙 7개 파일로 분할(35개 테스트), ESLint 타입 인식 규칙 6개 추가(`warn`), CI에 단위 테스트 단계 추가 | map.spec.ts(789줄)를 place·search·filter·tools·pins·weather·view 7개 파일로 분리. no-unsafe-* 계열 규칙 추가(기존 위반 65건으로 임시 warn). ci.yml에 `pnpm run test` 단계 추가 |
