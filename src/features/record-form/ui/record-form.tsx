@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ChangeEvent, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ANGLERS, averageRating, combinedRating, formatMenu, isPartialRating, MAX_PHOTOS, ratersOf, RECORD_FIELDS, RecordConflictError, useDeleteRecord, useSaveRecord, WEATHER_STATES, type RecordInput } from '@/entities/record';
 import type { Place, PlaceRecord, RecordDetails, RecordPhoto } from '@/shared/api';
@@ -181,7 +181,7 @@ export const RecordForm = ({ place, record, date, endDate, eventId, onDone }: Pr
           error={errors.visited_on?.message}
           {...register('visited_on', {
             required: kind === 'restaurant' ? '날짜를 입력해 주세요.' : '시작 날짜를 입력해 주세요.',
-            onChange: (change) => {
+            onChange: (change: ChangeEvent<HTMLInputElement>) => {
               if (getValues('end_date') < change.target.value) setValue('end_date', change.target.value); // 끝 날짜가 앞서지 않게 함께 옮깁니다.
             },
           })}

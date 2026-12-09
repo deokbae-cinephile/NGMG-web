@@ -34,7 +34,7 @@ export const useStatYears = () =>
   useQuery({
     queryKey: ['records', 'stat-years'],
     queryFn: async (): Promise<number[]> => {
-      const { data, error } = await supabase.read('stat_years');
+      const { data, error } = (await supabase.read('stat_years')) as { data: number[] | null; error: Error | null };
       if (error) throw new Error('통계를 불러오지 못했습니다.');
       return data as number[];
     },
@@ -46,7 +46,10 @@ export const useYearStats = (year?: number) =>
     queryKey: ['records', 'year-stats', year ?? 'all'],
     queryFn: async (): Promise<YearStats> => {
       // 해를 고르지 않으면 target_year를 보내지 않아(GET 인자에서 빠짐) DB가 기본값 null, 곧 전체로 셉니다.
-      const { data, error } = await supabase.read('year_stats', { target_year: year, anglers: ANGLERS });
+      const { data, error } = (await supabase.read('year_stats', { target_year: year, anglers: ANGLERS })) as {
+        data: (Omit<YearStats, 'spots' | 'restaurants'> & { spots: RankRow[]; restaurants: RankRow[] }) | null;
+        error: Error | null;
+      };
       if (error) throw new Error('통계를 불러오지 못했습니다.');
       const stats = data as Omit<YearStats, 'spots' | 'restaurants'> & { spots: RankRow[]; restaurants: RankRow[] };
       const ranks = (rows: RankRow[]) => rows.map(({ rating, ...row }) => ({ ...row, rating: rating ?? undefined }));
@@ -104,7 +107,7 @@ export const useFishDex = () =>
   useQuery({
     queryKey: ['records', 'dex'],
     queryFn: async (): Promise<DexEntry[]> => {
-      const { data, error } = await supabase.read('fish_dex');
+      const { data, error } = (await supabase.read('fish_dex')) as { data: FishDexRow[] | null; error: Error | null };
       if (error) throw new Error('도감을 불러오지 못했습니다.');
       return (data as FishDexRow[]).map(({ number, species, count, visited_on, place_name, length_cm, ...big }) => ({
         number,
@@ -135,7 +138,7 @@ export const useMenuDex = () =>
   useQuery({
     queryKey: ['records', 'menu-dex'],
     queryFn: async (): Promise<DexMenu[]> => {
-      const { data, error } = await supabase.read('menu_dex');
+      const { data, error } = (await supabase.read('menu_dex')) as { data: DexMenu[] | null; error: Error | null };
       if (error) throw new Error('도감을 불러오지 못했습니다.');
       return data as DexMenu[];
     },
@@ -146,7 +149,7 @@ export const useSpeciesOptions = () =>
   useQuery({
     queryKey: ['records', 'species'],
     queryFn: async (): Promise<string[]> => {
-      const { data, error } = await supabase.read('species_options');
+      const { data, error } = (await supabase.read('species_options')) as { data: string[] | null; error: Error | null };
       if (error) throw new Error('어종 목록을 불러오지 못했습니다.');
       return data as string[];
     },

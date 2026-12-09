@@ -22,9 +22,9 @@ export const startFakeBackend = async (page: Page, seed: Seed = {}, { signedIn =
   await page.route('**/fake-supabase/**', (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.split('/fake-supabase')[1] ?? '';
-    let body = null;
+    let body: unknown = null;
     try {
-      body = request.postDataJSON();
+      body = request.postDataJSON() as unknown;
     } catch {
       // 사진 파일 같은 JSON이 아닌 본문
     }

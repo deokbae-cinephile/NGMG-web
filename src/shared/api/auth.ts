@@ -84,7 +84,21 @@ export const createAuth = ({ url, key, storageKey }: { url: string; key: string;
       headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    const data = await response.json().catch(() => ({}));
+    // 응답 본문의 모양은 오류/성공에 따라 다르므로 필드를 모두 옵션으로 두는 타입으로 단언한다.
+    const data = (await response.json().catch(() => ({}))) as {
+      error_code?: string;
+      error?: string;
+      msg?: string;
+      error_description?: string;
+      message?: string;
+      access_token: string;
+      refresh_token: string;
+      token_type: string;
+      expires_in: number;
+      /** 서버가 주면 쓰고, 없으면 expires_in으로 계산한다 */
+      expires_at?: number;
+      user: { id: string; email?: string };
+    };
     if (!response.ok) return { error: { status: response.status, code: data.error_code ?? data.error, message: data.msg ?? data.error_description ?? data.message ?? '' } };
     return { session: { ...data, expires_at: data.expires_at ?? now() + data.expires_in } };
   };

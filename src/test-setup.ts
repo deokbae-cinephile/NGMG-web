@@ -8,7 +8,7 @@ process.env.VITE_SUPABASE_ANON_KEY = 'test-anon-key';
 // matchMedia mock
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: vi.fn().mockImplementation((query) => ({
+  value: vi.fn().mockImplementation((query: string) => ({
     matches: false,
     media: query,
     onchange: null,

@@ -3,7 +3,7 @@ import { aggregate } from './fake-aggregates.ts';
 export type Row = Record<string, unknown> & { id: string };
 export type Seed = Partial<Record<'places' | 'records' | 'record_photos' | 'fish_catches' | 'menu_items' | 'gear_sets' | 'gear_set_items' | 'angler_gear' | 'events' | 'checklist_items' | 'members', Row[]>>;
 
-export type FakeRequest = { method: string; url: string; accept: string; body: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type FakeRequest = { method: string; url: string; accept: string; body: unknown };
 export type FakeResponse = { status: number; contentType: string; body: string };
 
 export const KAKAO_SDK = `
@@ -199,17 +199,17 @@ export const createFakeServer = (seed: Seed = {}) => {
     if (method === 'OPTIONS') return json({});
 
     if (path.startsWith('/auth/v1/token')) {
-      const body = request.body;
+      const body = request.body as { password?: string };
       return body.password === 'wrong' ? json({ error: 'invalid_grant', msg: 'bad' }, 400) : json(session());
     }
     if (path.startsWith('/auth/v1/logout')) return json({});
     if (path.startsWith('/auth/v1/user')) {
-      if (method === 'PUT' && request.body.password === 'same-password') return json({ code: 'same_password', msg: 'same' }, 422);
+      if (method === 'PUT' && (request.body as { password?: string }).password === 'same-password') return json({ code: 'same_password', msg: 'same' }, 422);
       return json(session().user);
     }
 
     if (path.startsWith('/storage/v1/object/sign/')) {
-      const { paths } = request.body;
+      const { paths } = request.body as { paths: string[] };
       // 실제 서버처럼 상대 경로를 줍니다. SDK가 앞에 Storage 주소를 붙입니다.
       return json(paths.map((item: string) => ({ path: item, signedURL: `/object/fake-photo/${item}?token=t`, error: null })));
     }
@@ -217,7 +217,7 @@ export const createFakeServer = (seed: Seed = {}) => {
       return { status: 200, contentType: 'image/svg+xml', body: PHOTO };
     }
     if (method === 'DELETE' && path.startsWith('/storage/v1/object')) {
-      removedFiles.push(...request.body.prefixes);
+      removedFiles.push(...(request.body as { prefixes: string[] }).prefixes);
       return json([]);
     }
     if (path.startsWith('/storage/v1/object')) return json({ Key: path, Id: 'x', path });
@@ -283,7 +283,7 @@ export const createFakeServer = (seed: Seed = {}) => {
     }
     if (method === 'POST') {
       const body = request.body;
-      const created = [body].flat().map((value: Row) => {
+      const created = ([body].flat() as Row[]).map((value: Row) => {
         const defaults = DEFAULTS[table] ?? {};
         const row = keepPacked(table, withEndDate(table, { ...defaults, ...value, id: value.id ?? `gen-${nextId++}` } as Row));
         if (table === 'records') row.updated_at = new Date(Date.now() + nextId++).toISOString(); // DB 트리거처럼 저장할 때마다 바뀝니다.

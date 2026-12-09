@@ -16,7 +16,6 @@ export default tseslint.config(
   },
   {
     // 타입 인식 규칙: any 타입의 사용(대입·호출·반환·인수)을 잡아 typecheck와 같은 수준의 검사를 lint에서도 합니다.
-    // 기존 코드에 68개 위반이 있어 임시로 warn 설정합니다. 수정 후 error로 승격합니다(ROADMAP 2.4 참조).
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -25,12 +24,12 @@ export default tseslint.config(
       },
     },
     rules: {
-      '@typescript-eslint/no-unsafe-assignment': 'warn',
-      '@typescript-eslint/no-unsafe-call': 'warn',
-      '@typescript-eslint/no-unsafe-member-access': 'warn',
-      '@typescript-eslint/no-unsafe-return': 'warn',
-      '@typescript-eslint/no-unsafe-argument': 'warn',
-      '@typescript-eslint/no-unsafe-declaration-merging': 'warn',
+      '@typescript-eslint/no-unsafe-assignment': 'error',
+      '@typescript-eslint/no-unsafe-call': 'error',
+      '@typescript-eslint/no-unsafe-member-access': 'error',
+      '@typescript-eslint/no-unsafe-return': 'error',
+      '@typescript-eslint/no-unsafe-argument': 'error',
+      '@typescript-eslint/no-unsafe-declaration-merging': 'error',
     },
   },
 );
