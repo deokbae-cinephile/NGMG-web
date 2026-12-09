@@ -5,7 +5,7 @@ import { usePlaceRatings } from '@/entities/record';
 import { useCurrentWeather, usePrefetchWeather } from '../api/weather';
 import { WeatherBadge } from './weather-badge';
 import type { Place, PlaceKind } from '@/shared/api';
-import { useTheme, type Kakao } from '@/shared/lib';
+import { useTheme, type KakaoMarkerClusterer } from '@/shared/lib';
 import { useLocateControl } from './locate-control';
 import { applyRating, clusterStyle, createBasePin, createPin, pinOffsets } from '../model/pins';
 import { MapPopup } from './map-popup';
@@ -74,7 +74,7 @@ export const PlaceMap = ({ places, selectedId, picking, onSelect, onClose, onPic
 
   // 분류마다 따로 묶어 묶음 색이 분류를 나타내게 합니다. 묶음은 지도와 테마마다 한 번만 만들고, 장소가 바뀌면(검색·분류 필터) 핀만 바꿔 넣습니다.
   // 장소가 바뀔 때마다 묶음을 새로 만들면 예전 묶음이 지도 이벤트를 계속 받으며 메모리에 쌓입니다.
-  const clusterers = useRef<Map<PlaceKind, Kakao>>(undefined);
+  const clusterers = useRef<Map<PlaceKind, KakaoMarkerClusterer> | undefined>(undefined);
   useEffect(() => {
     if (!map) return;
     const { kakao, instance } = map;

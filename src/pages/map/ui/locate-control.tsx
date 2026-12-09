@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Kakao } from '@/shared/lib';
+import type { KakaoCustomOverlay } from '@/shared/lib';
 import { Icon } from '@/shared/ui';
 import { START_VIEW } from '../model/pins';
 import type { KakaoMap } from '../model/use-kakao-map';
@@ -14,7 +14,7 @@ export const useLocateControl = ({ map, onMove, onLocated }: { map?: KakaoMap; o
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState('');
   const [locateNotice, setLocateNotice] = useState('');
-  const myLocation = useRef<Kakao>(undefined);
+  const myLocation = useRef<KakaoCustomOverlay | undefined>(undefined);
   const locateButton = useRef<HTMLButtonElement>(null);
   // 지도는 화면을 다시 열 때 다시 쓰므로(useKakaoMap), 화면을 떠나면 내 위치 점을 지도에서 떼고,
   // 떠난 뒤에 도착한 위치 응답은 버립니다(다시 쓰는 지도에 점을 남기거나 지도를 옮기지 않게).

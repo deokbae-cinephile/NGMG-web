@@ -1,6 +1,92 @@
 // Kakao SDK는 공식 타입이 없어 사용할 부분만 정의하고, 응답 형상은 직접 검증합니다.
-/* eslint-disable @typescript-eslint/no-explicit-any */
-export type Kakao = any;
+
+/** 위도·경도 좌표. SDK가 반환하는 좌표 객체에서 사용하는 메서드만 정의합니다. */
+export type KakaoLatLng = {
+  getLat(): number;
+  getLng(): number;
+};
+
+/** 지도에 지금 보이는 영역. 남서·북동 모서리 좌표에서 중심을 얻습니다. */
+export type KakaoBounds = {
+  getCenter(): KakaoLatLng;
+  getNorthEast(): KakaoLatLng;
+  getSouthWest(): KakaoLatLng;
+};
+
+/** 지도 인스턴스. 카카오 SDK가 반환하는 객체에서 사용하는 메서드만 타입으로 정의합니다. */
+export type KakaoMapInstance = {
+  getCenter(): KakaoLatLng;
+  getLevel(): number;
+  setLevel(level: number): void;
+  relayout(): void;
+  setCenter(latlng: KakaoLatLng): void;
+  panTo(latlng: KakaoLatLng): void;
+  panBy(x: number, y: number): void;
+  getBounds(): KakaoBounds;
+};
+
+/** 지도 클릭 등 SDK 이벤트에서 넘겨주는 객체. 좌표 정보만 사용합니다. */
+export type KakaoMouseEvent = {
+  latLng: KakaoLatLng;
+};
+
+/** 마커 묶음(클러스터러). addMarkers로 핀을 넣고, clear·setMap으로 관리합니다. */
+export type KakaoMarkerClusterer = {
+  addMarkers(markers: unknown[]): void;
+  clear(): void;
+  setMap(map: KakaoMapInstance | null): void;
+};
+
+/** 지도 위에 올리는 커스텀 오버레이. 위치와 내용을 직접 관리합니다. */
+export type KakaoCustomOverlay = {
+  setPosition(position: KakaoLatLng): void;
+  setMap(map: KakaoMapInstance | null): void;
+};
+
+/** 장소 검색 서비스. keywordSearch로 목적지를, coord2Address로 주소를 얻습니다. */
+type KakaoPlacesService = {
+  keywordSearch: (query: string, callback: (data: unknown, status: string) => void) => void;
+};
+
+/** 주소 변환 서비스. coord2Address로 좌표→주소를 얻습니다. */
+type KakaoGeocoderService = {
+  coord2Address: (longitude: number, latitude: number, callback: (result: unknown, status: string) => void) => void;
+};
+
+/** SDK가 전역에 등록하는 kakao 객체. maps에서 services·event·Map 등 사용 가능한 엔트리포인트에 접근합니다. */
+export type Kakao = {
+  maps: {
+    load: (callback: () => void) => void;
+    Map: new (container: HTMLElement, options: { center: KakaoLatLng; level: number }) => KakaoMapInstance;
+    LatLng: new (latitude: number, longitude: number) => KakaoLatLng;
+    MarkerClusterer: new (options: {
+      map: KakaoMapInstance;
+      averageCenter?: boolean;
+      minLevel?: number;
+      calculator?: number[];
+      styles?: unknown[];
+      texts?: (count: number) => string;
+    }) => KakaoMarkerClusterer;
+    CustomOverlay: new (options: {
+      map?: KakaoMapInstance;
+      position: KakaoLatLng;
+      content?: HTMLElement;
+      xAnchor?: number;
+      yAnchor?: number;
+      zIndex?: number;
+      clickable?: boolean;
+    }) => KakaoCustomOverlay;
+    event: {
+      addListener: (target: unknown, type: string, handler: (event: KakaoMouseEvent) => void) => void;
+      removeListener: (target: unknown, type: string, handler: (event: KakaoMouseEvent) => void) => void;
+    };
+    services: {
+      Places: new () => KakaoPlacesService;
+      Geocoder: new () => KakaoGeocoderService;
+      Status: { OK: string; ZERO_RESULT: string; [key: string]: string };
+    };
+  };
+};
 
 declare global {
   interface Window {
