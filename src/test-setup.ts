@@ -1,6 +1,10 @@
 import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
+// 테스트에서 필요한 환경 변수 (로컬 .env.local과 동일)
+process.env.VITE_SUPABASE_URL = 'http://localhost:54321';
+process.env.VITE_SUPABASE_ANON_KEY = 'test-anon-key';
+
 // matchMedia mock
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

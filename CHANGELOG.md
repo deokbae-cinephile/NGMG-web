@@ -2,6 +2,13 @@
 
 이 프로젝트는 1.1.0부터 [시맨틱 버저닝](https://semver.org/lang/ko/)을 따릅니다. 버그 수정은 PATCH, 기능 추가는 MINOR, 호환이 깨지는 변경은 MAJOR를 올립니다.
 
+## 2.7.4 - 2026-12-09
+
+### 변경
+- E2E 스펙을 기능별 7개 파일로 분했습니다: `place.spec.ts`, `map-search.spec.ts`, `map-filter.spec.ts`, `map-tools.spec.ts`, `map-pins.spec.ts`, `map-weather.spec.ts`, `map-view.spec.ts`.
+- ESLint에 타입 인식 규칙(`no-unsafe-*` 계열 6개)을 추가했습니다. 기존 위반 65건으로 임시 warn 설정입니다.
+- CI에 단위 테스트 실행 단계(`pnpm run test`)를 추가했습니다.
+
 ## 2.7.3 - 2026-12-03
 
 ### 수정
