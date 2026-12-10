@@ -1,4 +1,4 @@
-export type PlaceKind = 'fishing' | 'restaurant' | 'lodging' | 'etc';
+export type PlaceKind = 'fishing' | 'restaurant' | 'lodging' | 'outbound' | 'etc';
 
 export type Place = {
   id: string;

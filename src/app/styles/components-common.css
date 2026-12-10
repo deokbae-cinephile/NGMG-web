@@ -323,6 +323,10 @@
   .badge-lodging {
     background: var(--color-surface);
   }
+  .badge-outbound {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
   .badge-etc {
     background: var(--color-soft);
   }

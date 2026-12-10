@@ -1,11 +1,12 @@
 import { Writable } from '@/entities/session';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BASE_PLACE, KindFilter, type KindFilterValue, usePlaces } from '@/entities/place';
+import { BASE_PLACE, KindFilter, type KindFilterValue, KIND_LABEL, KINDS, usePlaces } from '@/entities/place';
+import { OutboundForm } from './outbound-form';
 import { PlaceForm } from '@/features/place-form';
 import { usePlaceRatings } from '@/entities/record';
-import type { Place, PlaceDraft } from '@/shared/api';
+import type { Place, PlaceDraft, PlaceKind } from '@/shared/api';
 import { findAddress } from '@/shared/lib';
-import { ErrorText, Icon, Modal, SearchField, SkeletonRows } from '@/shared/ui';
+import { ErrorText, Icon, IconButton, Modal, SearchField, SkeletonRows } from '@/shared/ui';
 import { PlaceMap } from './place-map';
 import { PlaceListItem } from './place-list-item';
 import { useExpanded } from '../model/use-expanded';
@@ -40,6 +41,9 @@ export const MapPage = () => {
   const [draft, setDraft] = useState<Partial<PlaceDraft>>();
   /** 새 장소 창을 엽니다. 확대 중이면 먼저 줄인 뒤 엽니다. */
   const openDraft = (next: Partial<PlaceDraft>) => afterCollapsing(() => setDraft(next));
+  // 장소 추가 첫 단계에서 분류를 고릅니다. 출조 장소가 기본입니다(카카오 검색 없이도 등록할 수 있게).
+  const [kindPicker, setKindPicker] = useState(false);
+  const [pickedKind, setPickedKind] = useState<PlaceKind>('outbound');
   const [keyword, setKeyword] = useState('');
   const items = useRef(new Map<string, HTMLLIElement>());
 
@@ -150,7 +154,7 @@ export const MapPage = () => {
                 onClick={() => {
                   dropPendingPick();
                   setPicking(false); // 위치 지정을 끝내고 새 장소 입력으로 넘어갑니다.
-                  openDraft({});
+                  afterCollapsing(() => setKindPicker(true));
                 }}
               >
                 <Icon name="plus" size={20} />
@@ -198,9 +202,39 @@ export const MapPage = () => {
         </div>
       </section>
 
+      {kindPicker && (
+        <Modal title="장소 추가" onClose={() => setKindPicker(false)}>
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mono-label pb-1.5">분류</legend>
+            {KINDS.map((kind) => (
+              <label key={kind} className="flex min-h-11 items-center gap-2">
+                <input type="radio" name="kind-picker" value={kind} checked={pickedKind === kind} onChange={() => setPickedKind(kind)} className="size-5 accent-ink" />
+                {KIND_LABEL[kind]}
+              </label>
+            ))}
+          </fieldset>
+          <div className="flex flex-wrap justify-end gap-2 pt-5">
+            <IconButton
+              type="button"
+              icon="arrowRight"
+              label="다음"
+              primary
+              onClick={() => {
+                setKindPicker(false);
+                openDraft({ kind: pickedKind });
+              }}
+            />
+          </div>
+        </Modal>
+      )}
+
       {draft && (
-        <Modal title="새 장소" onClose={() => setDraft(undefined)}>
-          <PlaceForm initial={draft} onDone={() => setDraft(undefined)} />
+        <Modal title={draft.kind === 'outbound' ? '새 출조 장소' : '새 장소'} onClose={() => setDraft(undefined)}>
+          {draft.kind === 'outbound' ? (
+            <OutboundForm initial={draft} onDone={() => setDraft(undefined)} />
+          ) : (
+            <PlaceForm initial={draft} onDone={() => setDraft(undefined)} />
+          )}
         </Modal>
       )}
     </div>
