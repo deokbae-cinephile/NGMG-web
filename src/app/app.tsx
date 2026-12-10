@@ -47,7 +47,7 @@ const NotFound = () => (
 );
 
 /** 주소에 맞는 화면. 예전 주소(/calendar?date=..., /records)로 들어와도 고른 날짜를 그대로 이어 갑니다. */
-const Page = () => {
+const PageRoutes = () => {
   const { pathname, search } = useLocation();
   if (pathname === '/') return <MapPage />;
   if (pathname === '/schedule') return <SchedulePage />;
@@ -65,6 +65,16 @@ const Page = () => {
   const legacyPlace = /^\/places\/([^/]+)$/.exec(pathname); // 예전 주소
   if (legacyPlace) return <Navigate to={placePath(decodeURIComponent(legacyPlace[1]!))} />;
   return <NotFound />;
+};
+
+/** 한 화면의 오류가 앱 전체나 다른 화면으로 퍼지지 않게 주소마다 바운더리를 씌웁니다. 주소가 바뀌면 새 바운더리가 생겨 이전 화면의 실패 상태를 물려받지 않습니다. */
+const Page = () => {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary key={pathname}>
+      <PageRoutes />
+    </ErrorBoundary>
+  );
 };
 
 /** 첫 화면의 글꼴 조각을 다 받을 때까지 로딩을 덮어 글자가 바뀌며 흔들리지 않게 합니다. 오래 걸려도 3초 뒤에는 엽니다. */
