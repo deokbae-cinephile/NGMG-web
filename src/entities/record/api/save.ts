@@ -1,8 +1,7 @@
 /** 기록 저장·삭제와 연결이 없을 때의 저장 대기열 */
 import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { removePhotos, supabase, uploadPhoto } from '@/shared/api';
-import type { AnglerRatings, FishCatch, MenuItem, PlaceRecord, RecordDetails, RecordGearSet, RecordPhoto } from '../model';
+import { removePhotos, supabase, uploadPhoto, type AnglerRatings, type FishCatch, type MenuItem, type PlaceRecord, type RecordDetails, type RecordGearSet, type RecordPhoto } from '@/shared/api';
 import { forEachLimit, OUTBOX_EVENT, outboxList, outboxPut, outboxRemove, photoFileKey, type OutboxItem } from '@/shared/lib';
 import { SAVE_KEY } from '@/shared/ui';
 import { itemPhotoPaths, ITEM_PHOTO_LIMIT, UPLOAD_LIMIT } from './shared';

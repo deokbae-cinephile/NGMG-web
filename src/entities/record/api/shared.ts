@@ -1,7 +1,6 @@
 /** 기록 조회·저장이 함께 쓰는 값과 도우미 */
 
-import { signPhotos, type PhotoUrls } from '@/shared/api';
-import type { FishCatch, MenuItem, PlaceRecord, RecordPhoto } from '../model';
+import { signPhotos, type FishCatch, type MenuItem, type PlaceRecord, type RecordPhoto, type PhotoUrls } from '@/shared/api';
 
 export const MAX_PHOTOS = 10;
 /** 물고기·음식 한 칸에 둘 수 있는 사진 수(대표 포함). DB는 extra_photo_paths 4장까지 받습니다. */

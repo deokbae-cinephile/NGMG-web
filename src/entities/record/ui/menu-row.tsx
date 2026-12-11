@@ -1,4 +1,4 @@
-import type { MenuItem } from '../model';
+import type { MenuItem } from '@/shared/api';
 import { Icon } from '@/shared/ui';
 import { ItemExtraPhotos } from './item-extra-photos';
 import { formatRating, isPartialRating, pendingRatingText } from '../model';

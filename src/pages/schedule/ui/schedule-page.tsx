@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Writable } from '@/entities/session';
 import { useMonthEvents } from '@/entities/event';
-import { useRecordedEventIds, type PlaceRecord } from '@/entities/record';
+import { useRecordedEventIds } from '@/entities/record';
 import { EventForm } from '@/features/event-form';
 import { useGear } from '@/entities/gear';
 import { RecordForm } from '@/features/record-form';
-import type { CalendarEvent } from '@/shared/api';
+import type { CalendarEvent, PlaceRecord } from '@/shared/api';
 import { formatDate, formatDayLabel, eachDay, holidayName, normalizeDateKey, parseDateKey, toDateKey, useSearchParams } from '@/shared/lib';
 import { ErrorText, IconButton, Modal } from '@/shared/ui';
 import { AllRecords } from './all-records';

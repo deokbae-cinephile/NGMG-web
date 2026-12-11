@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import type { PlaceRecord } from '../model';
+import type { PlaceRecord } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
 import { PhotoLink, photoAlt } from './photo-link';
 
