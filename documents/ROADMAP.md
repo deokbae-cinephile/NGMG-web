@@ -45,8 +45,8 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **3.1** | 아키텍처 | `entities/record` 슬라이스 분리: `api/`(save·pending·queries·collections·photos) 재배치 | @dev | 2.0 | `DONE` | record 도메인 타입 7개를 entity 슬라이스로 이동, import 경로 통일 (PR #124) |
 | **3.2** | 아키텍처 | 에러 바운더리 세분화: 전역 1개 → 페이지별 바운더리로 오류 격리 | @dev | 1.5 | `TODO` | 현재 `ErrorBoundary`는 앱 루트에 하나만 존재 |
-| **3.3** | 기능 개발 | 출조 장소 생성: 지도 핀으로 위치 지정, 카카오 미등록 낚시터 등록 | @dev | 3.0 | `TODO` | `documents/outbound-place-creation.md` 기획안 참조 |
-| **3.4** | 기능 개발 | 라우터 개선: 스크롤 복원, 진입 애니메이션 | @dev | 1.0 | `DONE` | History API 직접 구현 유지, 부가 UX 개선 (PR #129) |
+| **3.3** | 기능 개발 | 출조 장소 생성: 지도 핀으로 위치 지정, 카카오 미등록 낚시터 등록 | @dev | 3.0 | `TODO` | 기획 단계 진행 중 (`documents/outbound-place-creation.md` 기획안 참조) |
+| **3.4** | 기능 개발 | 라우터 개선: 스크롤 복원, 진입 애니메이션 | @dev | 1.0 | `DONE` | 버그로 인한 작업 보류 (PR #129) |
 
 ---
 
