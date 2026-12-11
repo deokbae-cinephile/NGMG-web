@@ -1,4 +1,4 @@
-import type { FishCatch } from '../model';
+import type { FishCatch } from '@/shared/api';
 import { Icon } from '@/shared/ui';
 import { ItemExtraPhotos } from './item-extra-photos';
 import { fishLabel } from '../model';

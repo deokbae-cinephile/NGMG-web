@@ -1,9 +1,10 @@
 import { Writable } from '@/entities/session';
 import { useState } from 'react';
 import { ClosedToday, KindBadge, PlaceActions, useDeletePlace, usePlaces, formatHours } from '@/entities/place';
-import { FishPhotoGrid, formatRating, RecordCard, summarizeRecords, usePlaceRecords, type PlaceRecord } from '@/entities/record';
+import { FishPhotoGrid, formatRating, RecordCard, summarizeRecords, usePlaceRecords } from '@/entities/record';
 import { PlaceForm } from '@/features/place-form';
 import { RecordForm } from '@/features/record-form';
+import type { PlaceRecord } from '@/shared/api';
 import { formatDate, navigate } from '@/shared/lib';
 import { ErrorText, IconButton, Modal, PageSkeleton } from '@/shared/ui';
 

@@ -1,7 +1,7 @@
 import { type ChangeEvent, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { ANGLERS, averageRating, combinedRating, formatMenu, isPartialRating, MAX_PHOTOS, ratersOf, RECORD_FIELDS, RecordConflictError, useDeleteRecord, useSaveRecord, WEATHER_STATES, type RecordInput, type PlaceRecord, type RecordDetails, type RecordPhoto } from '@/entities/record';
-import type { Place } from '@/shared/api';
+import { ANGLERS, averageRating, combinedRating, formatMenu, isPartialRating, MAX_PHOTOS, ratersOf, RECORD_FIELDS, RecordConflictError, useDeleteRecord, useSaveRecord, WEATHER_STATES, type RecordInput } from '@/entities/record';
+import type { Place, PlaceRecord, RecordDetails, RecordPhoto } from '@/shared/api';
 import { fileKey, formatDate, toDateKey, useSubmitLock } from '@/shared/lib';
 import { ErrorText, Field, IconButton, RemovablePhoto, TextareaField } from '@/shared/ui';
 import { AnglerRatingFields, toDraft, toRatings, type RatingDraft } from './angler-rating-fields';

@@ -40,12 +40,6 @@
   }
 }
 
-@keyframes page-in {
-  from {
-    opacity: 0;
-  }
-}
-
 @layer utilities {
   .animate-fade-in {
     animation: fade-in 0.2s ease-out;
@@ -53,11 +47,6 @@
   .backdrop-animate {
     animation: backdrop-animate 0.2s ease-out;
   }
-}
-
-/* 화면이 바뀌면 새 화면의 최상위 요소가 잠깐 fade-in으로 들어옵니다. main의 직계 자식이 곧 화면 내용이라 여기에 붙입니다. */
-.main-area > * {
-  animation: page-in 0.2s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -69,9 +58,6 @@
   }
   .day-sheet {
     animation: none;
-  }
-  .main-area > * {
-    animation: none !important;
   }
   * {
     transition: none !important;

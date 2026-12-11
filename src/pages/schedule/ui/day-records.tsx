@@ -1,6 +1,7 @@
 import { Writable } from '@/entities/session';
 import { KindBadge } from '@/entities/place';
-import { RecordCard, useDayRecords, useReorderRecords, type PlaceRecord } from '@/entities/record';
+import { RecordCard, useDayRecords, useReorderRecords } from '@/entities/record';
+import type { PlaceRecord } from '@/shared/api';
 import { placePath } from '@/shared/config';
 import { Link } from '@/shared/lib';
 import { ErrorText, IconButton, SkeletonRows } from '@/shared/ui';
