@@ -26,9 +26,6 @@ const skeletonFor = (pathname: string): PageVariant => {
   return 'default';
 };
 
-/** URL마다 마지막으로 스크롤한 자리를 기억해 둡니다. 다시 온 주소는 맨 위가 아니라 그 자리부터 보여 줍니다. */
-const scrollPositions = new Map<string, { doc: number; main: number }>();
-
 export const AppShell = ({ children }: { children: ReactNode }) => {
   const main = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
@@ -36,35 +33,16 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
   const pending = usePendingRatings().data?.length ?? 0;
   const { role, error: roleError } = useRole();
 
-  // 스크롤할 때마다 현재 주소를 키로 자리를 저장해 둡니다. 다시 오는 주소는 맨 위가 아니라 기억한 자리부터.
-  useEffect(() => {
-    const node = main.current;
-    let frame = 0;
-    const save = () => scrollPositions.set(location.pathname + location.search, { doc: window.scrollY, main: node?.scrollTop ?? 0 });
-    const onSave = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(save);
-    };
-    window.addEventListener('scroll', onSave, { passive: true });
-    node?.addEventListener('scroll', onSave, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onSave);
-      node?.removeEventListener('scroll', onSave);
-    };
-  }, []);
-
-  // 화면이 바뀌면 저장해 둔 자리로 옮깁니다. 처음 가는 주소면 맨 위부터. 그리기 전에 옮기고, 새 화면이 그려진 다음에도 한 번 더 옮깁니다.
+  // 화면이 바뀌면 맨 위부터 보여 줍니다. 그리기 전에 옮기고, 새 화면이 그려진 다음에도 한 번 더 옮깁니다.
   useLayoutEffect(() => {
     if (first.current) return;
-    const saved = scrollPositions.get(location.pathname + location.search);
     // 휴대폰은 문서가, 넓은 화면은 본문 영역이 스크롤됩니다.
-    const apply = () => {
-      window.scrollTo(0, saved?.doc ?? 0);
-      main.current?.scrollTo(0, saved?.main ?? 0);
+    const toTop = () => {
+      window.scrollTo(0, 0);
+      main.current?.scrollTo(0, 0);
     };
-    apply();
-    const frame = requestAnimationFrame(apply);
+    toTop();
+    const frame = requestAnimationFrame(toTop);
     return () => cancelAnimationFrame(frame);
   }, [pathname]);
 
