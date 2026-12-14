@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PlaceRecord } from '@/shared/api';
+import type { PlaceRecord } from '../model';
 import { formatDate } from '@/shared/lib';
 import { Icon } from '@/shared/ui';
 import { PhotoLink, photoAlt } from './photo-link';

@@ -1,9 +1,8 @@
 import { Writable } from '@/entities/session';
 import { useEffect, useRef, useState } from 'react';
 import { KINDS, KindBadge, KindFilter, type KindFilterValue } from '@/entities/place';
-import { RecordCard, useRecordPages } from '@/entities/record';
+import { RecordCard, useRecordPages, type PlaceRecord } from '@/entities/record';
 import { RecordForm } from '@/features/record-form';
-import type { PlaceRecord } from '@/shared/api';
 import { formatDate, getPreference, Link, setPreference } from '@/shared/lib';
 import { ErrorText, Icon, IconButton, Modal, SearchField, SkeletonRows } from '@/shared/ui';
 import { placePath } from '@/shared/config';

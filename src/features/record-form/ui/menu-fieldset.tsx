@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { MenuItem } from '@/shared/api';
+import type { MenuItem } from '@/entities/record';
 import { Field, IconButton, TextareaField } from '@/shared/ui';
 import { ItemPhotosField, type SavedPhoto } from './item-photos-field';
 import { AnglerRatingFields, toDraft, toRatings, type RatingDraft } from './angler-rating-fields';

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { PlaceRecord } from '@/shared/api';
+import type { PlaceRecord } from '../model';
 import { formatDateRange } from '@/shared/lib';
 import { WeatherIcon } from '@/shared/ui';
 import { FishRow } from './fish-row';
