@@ -388,7 +388,7 @@ test('기록: 저장을 빠르게 두 번 눌러도 한 번만 저장하고 가�
   base.records![0] = { ...base.records![0]!, updated_at: '2026-11-01T00:00:00+00:00' };
   await fakeBackend(page, base);
   const saves: string[] = [];
-  page.on('request', (request) => request.method() === 'POST' && request.url().includes('/rest/v1/records') && saves.push(request.url()));
+  page.on('request', (request) => request.method() === 'POST' && request.url().includes('/rest/v1/rpc/save_record') && saves.push(request.url()));
   const messages: string[] = [];
   page.on('dialog', (dialog) => messages.push(dialog.message()));
   await openRecords(page);

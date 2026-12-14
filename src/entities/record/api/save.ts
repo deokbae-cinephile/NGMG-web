@@ -66,26 +66,16 @@ const placeItemPhotos = async (recordId: string, prefix: 'fish' | 'menu', item: 
   return { photo_path: all[0] ?? null, extra_photo_paths: all.slice(1), stale };
 };
 
-/** 물고기와 음식은 표와 안내 문구만 다르고 저장 방식이 같습니다. */
-const ITEM_KINDS = {
-  fish: { table: 'fish_catches', label: '물고기', removeError: '물고기 기록을 삭제하지 못했습니다.', saveError: '물고기 기록을 저장하지 못했습니다.' },
-  menu: { table: 'menu_items', label: '음식', removeError: '음식을 삭제하지 못했습니다.', saveError: '음식을 저장하지 못했습니다.' },
-} as const;
-
-/** 뺀 칸을 지우고(사진 파일 포함), 남은 칸은 새 사진을 올린 뒤 순서대로 저장합니다. */
-const saveItems = async (kind: keyof typeof ITEM_KINDS, recordId: string, items: (FishInput | MenuInput)[], removed: RecordInput['removedFish']) => {
-  const { table, label, removeError, saveError } = ITEM_KINDS[kind];
-  if (removed.length) {
-    const removal = await supabase.from(table).delete().in('id', removed.map((item) => item.id));
-    if (removal.error) throw new Error(removeError);
-    await removePhotos(removed.flatMap(itemPhotoPaths));
-  }
+/** 물고기·음식 줄마다 새 사진을 올리고, DB에 저장할 줄(순서대로)과 저장한 뒤 지울 옛 사진 경로를 돌려줍니다. */
+const uploadItems = async (kind: 'fish' | 'menu', label: string, recordId: string, items: (FishInput | MenuInput)[]) => {
+  const rows: Record<string, unknown>[] = [];
+  const stale: string[] = [];
   await forEachLimit(items, UPLOAD_LIMIT, async (input, position) => {
     const photos = await placeItemPhotos(recordId, kind, input, label);
-    const row = await supabase.from(table).upsert({ ...rowOf(input), record_id: recordId, photo_path: photos.photo_path, extra_photo_paths: photos.extra_photo_paths, position });
-    if (row.error) throw new Error(saveError);
-    if (photos.stale.length) await removePhotos(photos.stale); // 바꾸거나 지운 옛 사진
+    rows[position] = { ...rowOf(input), photo_path: photos.photo_path, extra_photo_paths: photos.extra_photo_paths, position };
+    stale.push(...photos.stale); // 바꾸거나 지운 옛 사진
   });
+  return { rows, stale };
 };
 
 /** 폼을 연 뒤 다른 사람이 같은 기록을 고쳤습니다. */
@@ -103,29 +93,45 @@ const saveRecord = async ({ files, removedPhotos, nextPosition, fish, removedFis
     const updatedAt = (current.data as { updated_at?: string } | null)?.updated_at;
     if (updatedAt && new Date(updatedAt).getTime() !== new Date(base_updated_at).getTime()) throw new RecordConflictError(updatedAt);
   }
-  const { error } = await supabase.from('records').upsert(values);
-  if (error) throw new Error('기록을 저장하지 못했습니다.');
-
-  if (removedPhotos.length) {
-    const removal = await supabase.from('record_photos').delete().in('id', removedPhotos.map((photo) => photo.id));
-    if (removal.error) throw new Error('사진을 삭제하지 못했습니다.');
-    await removePhotos(removedPhotos.map((photo) => photo.storage_path));
-  }
-
+  // 1) 새 사진 파일을 먼저 올립니다. 경로가 기록 id로 정해져 기록 줄이 없어도 올릴 수 있습니다.
   // 사진은 3장씩 함께 올립니다. 같은 파일·같은 순서는 같은 경로가 되어, 일부만 올라간 뒤 다시 저장해도 사진이 중복되지 않습니다.
   // 크기·시각이 같은 사진(연속 촬영 등)끼리 덮어쓰지 않도록 이름과 순서도 경로에 넣습니다.
+  const photos: { storage_path: string; position: number }[] = [];
   await forEachLimit(files, UPLOAD_LIMIT, async (file, index) => {
     const path = `${values.id}/${photoFileKey(file, nextPosition + index)}.jpg`;
     const upload = await uploadPhoto(path, file);
     if (upload.error) throw new Error(`사진을 올리지 못했습니다: ${file.name}`);
-    const row = await supabase
-      .from('record_photos')
-      .upsert({ record_id: values.id, storage_path: path, position: nextPosition + index }, { onConflict: 'storage_path' });
-    if (row.error) throw new Error(`사진을 저장하지 못했습니다: ${file.name}`);
+    photos.push({ storage_path: path, position: nextPosition + index });
   });
+  const fishSaved = await uploadItems('fish', '물고기', values.id, fish);
+  const menuSaved = await uploadItems('menu', '음식', values.id, menuItems);
 
-  await saveItems('fish', values.id, fish, removedFish);
-  await saveItems('menu', values.id, menuItems, removedMenu);
+  // 2) 기록·사진 줄·물고기·음식을 DB 함수 한 번(한 트랜잭션)으로 저장합니다. 실패하면 하나도 바뀌지 않고,
+  // 다른 사람이 먼저 고쳤는지도 저장과 같은 순간에 다시 확인합니다(위의 확인은 사진을 올리기 전에 일찍 알리려는 것).
+  const { error } = await supabase.rpc('save_record', {
+    payload: values,
+    base_updated_at,
+    force: Boolean(force),
+    removed_photo_ids: removedPhotos.map((photo) => photo.id),
+    photos,
+    fish: fishSaved.rows,
+    removed_fish_ids: removedFish.map((item) => item.id),
+    menu: menuSaved.rows,
+    removed_menu_ids: removedMenu.map((item) => item.id),
+  });
+  if (error) {
+    if (error.message === 'record_conflict') throw new RecordConflictError(error.details);
+    throw new Error('기록을 저장하지 못했습니다.');
+  }
+
+  // 3) 저장이 끝난 뒤에 빠진 사진 파일을 지웁니다. 저장에 실패하면 파일을 지우지 않아 남은 기록의 사진이 깨지지 않습니다.
+  await removePhotos([
+    ...removedPhotos.map((photo) => photo.storage_path),
+    ...removedFish.flatMap(itemPhotoPaths),
+    ...removedMenu.flatMap(itemPhotoPaths),
+    ...fishSaved.stale,
+    ...menuSaved.stale,
+  ]);
 };
 
 const OUTBOX_KIND = 'record';
