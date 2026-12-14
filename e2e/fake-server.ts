@@ -233,16 +233,16 @@ export const createFakeServer = (seed: Seed = {}) => {
     // 기록 저장 함수(save_record): DB처럼 충돌을 확인한 뒤 기록(보낸 칸만)·사진 줄·물고기·음식을 한꺼번에 바꿉니다.
     if (method === 'POST' && path.endsWith('/rest/v1/rpc/save_record')) {
       const args = request.body as { payload: Row; base_updated_at?: string | null; force?: boolean; removed_photo_ids?: string[]; photos?: Row[]; fish?: Row[]; removed_fish_ids?: string[]; menu?: Row[]; removed_menu_ids?: string[] };
-      const id = args.payload.id as string;
+      const id = args.payload.id;
       const existing = db.records!.find((row) => row.id === id);
       if (existing && args.base_updated_at && !args.force && new Date(existing.updated_at as string).getTime() !== new Date(args.base_updated_at).getTime()) {
         return json({ code: 'P0001', message: 'record_conflict', details: existing.updated_at, hint: null }, 400);
       }
       const updatedAt = new Date(Date.now() + nextId++).toISOString(); // DB 트리거처럼 저장할 때마다 바뀝니다.
       if (existing) Object.assign(existing, args.payload, { updated_at: updatedAt });
-      else db.records!.push(withEndDate('records', { ...DEFAULTS.records, ...args.payload, updated_at: updatedAt } as Row));
+      else db.records!.push(withEndDate('records', { ...DEFAULTS.records, ...args.payload, updated_at: updatedAt }));
       const upsert = (table: string, rows: Row[] = [], removed: string[] = [], key = 'id') => {
-        db[table] = db[table]!.filter((row) => !(row.record_id === id && removed.includes(row.id as string)));
+        db[table] = db[table]!.filter((row) => !(row.record_id === id && removed.includes(row.id)));
         rows.forEach((value) => {
           const row = { ...DEFAULTS[table], ...value, id: value.id ?? `gen-${nextId++}`, record_id: id } as Row;
           const index = db[table]!.findIndex((item) => item[key] === row[key]);
