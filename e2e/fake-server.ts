@@ -110,7 +110,7 @@ export const createFakeServer = (seed: Seed = {}) => {
     if (table === 'events' && Array.isArray(row.gear_ids)) row.packed_gear_ids = ((row.packed_gear_ids as string[]) ?? []).filter((id) => (row.gear_ids as string[]).includes(id));
     return row;
   };
-  const withDefaults = (table: string, rows: Row[] = []) => rows.map((row) => withEndDate(table, { ...DEFAULTS[table], ...row } as Row));
+  const withDefaults = (table: string, rows: Row[] = []) => rows.map((row) => withEndDate(table, { ...DEFAULTS[table], ...row }));
   const db: Record<string, Row[]> = Object.fromEntries(
     ['places', 'records', 'record_photos', 'fish_catches', 'menu_items', 'gear_sets', 'gear_set_items', 'angler_gear', 'events', 'checklist_items', 'members'].map((table) => [table, withDefaults(table, seed[table as keyof Seed])]),
   );
@@ -283,7 +283,7 @@ export const createFakeServer = (seed: Seed = {}) => {
       const body = request.body;
       const created = ([body].flat() as Row[]).map((value: Row) => {
         const defaults = DEFAULTS[table] ?? {};
-        const row = keepPacked(table, withEndDate(table, { ...defaults, ...value, id: value.id ?? `gen-${nextId++}` } as Row));
+        const row = keepPacked(table, withEndDate(table, { ...defaults, ...value, id: value.id ?? `gen-${nextId++}` }));
         if (table === 'records') row.updated_at = new Date(Date.now() + nextId++).toISOString(); // DB 트리거처럼 저장할 때마다 바뀝니다.
         const index = rows.findIndex((item) => item.id === row.id || (item.storage_path && item.storage_path === value.storage_path));
         if (index >= 0) rows[index] = row;

@@ -24,7 +24,7 @@ export const EventForm = ({ date, event, onDone }: Props) => {
   const [place, setPlace] = useState<PlaceDraft | null>(event?.place ?? null);
   // 일정 날짜에 휴무 요일이 낀 맛집은 고를 수 없고, 고른 뒤 날짜를 바꿔 휴무일이 되면 저장할 때 막습니다(사용자 요청).
   const [start, end] = useWatch({ control, name: ['date', 'end_date'] });
-  const placeClosed = place ? closedReason(place as { closed_days?: number[] }, start, end) : undefined;
+  const placeClosed = place ? closedReason(place, start, end) : undefined;
   const [closedShown, setClosedShown] = useState(false);
   const placeArea = useRef<HTMLFieldSetElement>(null);
   const places = usePlaces();
