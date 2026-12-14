@@ -94,6 +94,10 @@ supabase db query --remote "select vault.create_secret('<CRON_SECRET>', 'notify_
 - `members`는 2026-11-10 이전 백업에 `role`이 없습니다. 그때는 `insert into public.members (user_id, role) select user_id, coalesce(role, 'member') from json_populate_recordset(null::public.members, '<행 JSON>')`로 넣습니다.
 - 새 프로젝트: `supabase functions deploy backup --use-api` 뒤 `select vault.create_secret('https://<프로젝트 ID>.supabase.co/functions/v1/backup', 'backup_url')`.
 
+## 오류 기록
+
+운영에서 난 오류는 DB의 `client_errors` 표에 남깁니다(`src/shared/api/errors.ts`). 화면 오류는 `ErrorBoundary`가, 화면 밖의 오류와 처리하지 않은 약속 실패는 `src/main.tsx`의 전역 처리가 남깁니다. 같은 문구는 한 번만, 한 번 연 동안 5건까지만 남기고, 로그인 전이나 개발 서버에서는 남기지 않습니다. 볼 때는 Supabase 대시보드에서 표를 열거나 `supabase db query --remote "select created_at, source, message, url, app_version from public.client_errors order by created_at desc limit 20"`로 봅니다. 90일이 지난 줄은 매주 지웁니다.
+
 ## Kakao 지도 준비
 
 1. [Kakao Developers](https://developers.kakao.com)에서 앱을 만들고 **카카오맵** 사용을 켭니다.

@@ -2,9 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './app/styles.css';
 import { App } from './app/app';
+import { reportError } from './shared/api';
 import { listenInstallPrompt } from './shared/lib';
 
 listenInstallPrompt();
+
+// 화면 밖에서 난 오류(이벤트 처리, 기다리지 않은 약속 실패)도 운영에서는 DB에 남깁니다. 화면 오류는 ErrorBoundary가 남깁니다.
+window.addEventListener('error', (event) => reportError(event.error ?? event.message, 'window'));
+window.addEventListener('unhandledrejection', (event) => reportError(event.reason, 'promise'));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

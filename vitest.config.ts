@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  // 빌드할 때 vite.config.ts가 넣는 값(src/shared/config). 테스트에서는 고정된 값을 씁니다.
+  define: { __APP_VERSION__: JSON.stringify('0.0.0-test'), __BUILD_DATE__: JSON.stringify('2026.01.01') },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: {
     environment: 'jsdom',
