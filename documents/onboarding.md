@@ -14,97 +14,71 @@ NGMG-web의 코드를 처음 보는 프론트엔드 개발자를 위한 안내�
 
 ```
 src/
-├─ app/                   주소별 화면(기본 HTML 구조는 layout.tsx, globals.css)
-│  ├─ splash.tsx          첫 화면 로고
+├─ main.tsx               시작점: 앱 그리기, 서비스 워커 등록, 전역 오류 기록
+├─ app/                   앱 진입(app.tsx: 주소별 화면 고르기), 첫 화면 로고(splash.tsx), 전역 스타일(styles/)
+├─ pages/                 FSD 페이지 레이어(화면별 진입점, react-router 대신 History API)
 │  ├─ login/              로그인 폼
-│  ├─ map/                지도·장소 목록
-│  ├─ schedule/           일정 관리
-│  ├─ records/            기록 목록·추가
-│  ├─ guide-stats/        도감·통계
+│  ├─ map/                지도·장소 목록(/)
+│  ├─ place/              장소 상세(/place?id=)
+│  ├─ schedule/           달력·일정·기록(/schedule)
+│  ├─ stats/              통계(/stats)
+│  ├─ dex/                어종·표지·음식 도감(/dex)
+│  ├─ gear/               물품(/items)
 │  └─ settings/           설정(알림, 테마, 앱 설치, 계정·로그아웃, 앱 정보)
-├─ shared/                두 화면 이상에서 쓰는 코드
-│  ├─ lib/                공통 라이브러리(로그인, 날짜, 설정 저장)
-│  └─ ui/                 공통 UI(단추, 입력칸, 스피너)
-├─ features/              FSD 특성 레이어(한 기능의 폼·리스트 등)
-│  ├─ place-form/
-│  ├─ record-form/
-│  └─ ...
-├─ widgets/               FSD 위젯 레이어(화면 단위로 다시 조합)
-│  ├─ map-layout.tsx
-│  └─ ...
-└─ pages/                 FSD 페이지 레이어(화면별 진입점, react-router 대신 History API)
-   ├─ splash.tsx
-   ├─ login/
-   ├─ map/
-   ├─ schedule/
-   ├─ records/
-   ├─ guide-stats/
-   └─ settings/
+├─ widgets/
+│  └─ app-shell/          머리글·메뉴·저장 대기·맨 위로 단추
+├─ features/              한 기능의 폼: place-form, record-form, event-form, gear-form
+├─ entities/              도메인 모델과 조회·저장: place, record, event, gear, session
+└─ shared/                두 곳 이상에서 쓰는 코드
+   ├─ api/                Supabase 클라이언트(supabase.ts), 로그인(auth.ts), 사진(photos.ts), 오류 기록(errors.ts)
+   ├─ lib/                날짜·공휴일·라우터·저장 대기열·카카오 SDK·테마 등
+   ├─ ui/                 공통 UI(모달, 입력 칸, 아이콘, 스켈레톤, 에러 바운더리)
+   └─ config/             앱 버전·빌드 날짜, 장소 주소
 
-e2e/                      Playwright 시험, 가짜 서버
-public/                   정적 파일(아이콘, 아이콘 폰트)
-scripts/                  빌드 보조(spa-pages.mjs 등)
+e2e/                      Playwright 시험, 가짜 서버(fake-server.ts), 데모
+public/                   정적 파일(아이콘, manifest, 서비스 워커 sw.js)
+scripts/                  빌드 보조(spa-pages.mjs)
+supabase/                 DB 마이그레이션, Edge Function(notify, backup)
 ```
 
 ## 3. 데이터 흐름
 
-**읽기(누구나)**
+**읽기(멤버·게스트)**
 
 ```
-Supabase DB ──api 서버─────────────> 화면(사용자)
-             ──postgrest-js 클라이언트──> React Query로 캐시
+Supabase DB ──PostgREST──> postgrest-js(src/shared/api/supabase.ts) ──> TanStack Query 캐시 ──> 화면
 ```
 
-- Supabase는 RLS(Row Level Security)가 데이터 접근을 보호합니다.
-- 로그인은 작은 클라이언트로, 저장소는 서명 주소·올리기·요청을 직접 보냅니다.
+- 서버 없이 브라우저가 Supabase에 바로 요청하고, RLS(Row Level Security)가 데이터 접근을 막습니다.
+- 여러 기록을 모아 세는 값(통계·도감·평점)과 기록 검색은 DB 함수가 계산합니다(`supabase.read`, `search_records`).
+- 로그인은 작은 클라이언트(`auth.ts`)로, 사진 저장소는 서명 주소·올리기·지우기 요청을 직접 보냅니다.
 
-**쓰기(로그인한 멤버만)**
+**쓰기(멤버만)**
 
 ```
-화면(사용자) ──form 제출──> API 라우트 ──Supabase DB
-                             └─검사 → RLS 정책 확인
+폼 제출 ──> entities/*/api의 저장 함수 ──> Supabase(RLS의 is_member 확인)
+기록 저장: 새 사진 올리기 ──> DB 함수 save_record 한 번(한 트랜잭션) ──> 빠진 옛 사진 지우기
 ```
 
-- `members.role`이 `guest`인 계정은 읽기만 할 수 있습니다.
-- `member`는 쓰기 정책을 통과해야 합니다.
+- `members.role`이 `guest`인 계정은 읽기만 할 수 있고, 화면도 쓰기 단추를 감춥니다(`<Writable>`).
 
 **오프라인 대기열**
 
 ```
- 오프라인에서 저장 ──IndexedDB 대기열(outbox.ts)──> useRecordOutbox가 다시 올림
+오프라인에서 저장 ──IndexedDB 대기열(outbox.ts)──> 연결되면 useRecordOutbox가 다시 올림
 ```
-
-- 오프라인에서 저장한 기록은 `src/shared/lib/outbox.ts`의 IndexedDB 대기열에 두었다가 `useRecordOutbox`가 다시 올립니다.
 
 ## 4. 화면 구성
 
-### splash.tsx (첫 화면)
-- 로고와 앱 이름을 보여 줍니다.
-- 사용자를 `/login` 또는 `/map`으로 이동시킵니다.
-
-### login/ (로그인)
-- 사용자 이메일과 비밀번호로 로그인합니다.
-- 작은 인증 클라이언트(`src/shared/api/auth.ts`)로 로그인합니다.
-
-### map/ (지도)
-- Kakao 지도를 표시합니다.
-- 장소 목록을 보여 줍니다.
-
-### schedule/ (일정)
-- 낚시 일정을 등록·수정·삭제합니다.
-- 날짜, 장소, 함께하는 사람 등을 기록합니다.
-
-### records/ (기록)
-- 낚시 기록을 등록·수정·삭제합니다.
-- 날짜, 장소, 물고기 종류와 마릿수 등을 기록합니다.
-
-### guide-stats/ (도감·통계)
-- 낚시 도감을 보여 줍니다.
-- 통계 화면에서 어복 확률, 조사별 출조 횟수 등을 확인합니다.
-
-### settings/ (설정)
-- 테마(라이트/다크)를 변경합니다.
-- 알림 설정을 관리합니다.
+- **첫 화면**(`src/app/splash.tsx`): 탭마다 한 번 로고를 보여 준 뒤 로그인 여부에 따라 로그인 화면이나 앱을 엽니다.
+- **로그인**(`pages/login`): 이메일과 비밀번호로 로그인합니다. 가입 화면은 없습니다.
+- **지도**(`pages/map`): Kakao 지도와 장소 목록. 분류 필터, 이름·주소 찾기, 위치 지정으로 장소 추가, 고른 핀의 날씨를 보여 줍니다.
+- **장소 상세**(`pages/place`): 장소 정보, 잡은 물고기 사진, 그 장소의 기록과 평점.
+- **일정 및 기록**(`pages/schedule`): 달력(공휴일 표시), 고른 날의 일정·기록, 다가오는 일정, 기록을 기다리는 지난 일정, 전체 기록 찾기.
+- **통계**(`pages/stats`): 조사별 출조 횟수·잡은 물고기·어복 확률·최고 기록, 자주 간 낚시 포인트·맛집.
+- **도감**(`pages/dex`): 어종 도감(빅원), 표지 도감, 음식 도감.
+- **물품**(`pages/gear`): 두 조사의 장비 목록. 일정의 챙길 물품 체크리스트에서 씁니다.
+- **설정**(`pages/settings`): 평점 대기, 알림, 화면 테마, 앱 설치, 계정(로그아웃), 앱 정보.
 
 ## 5. 코드 규칙
 
@@ -143,33 +117,24 @@ Supabase DB ──api 서버─────────────> 화면(사�
 ## 6. 테스트
 
 - Testing Library 원칙: 구현이 아니라 사용자가 보는 동작을 검사하고, 요소는 `getByRole`로 찾습니다.
-- 화면 흐름은 Playwright E2E, 접근성은 axe로 검사합니다. 단위 테스트는 두지 않습니다.
+- 단위 테스트는 Vitest(`src/**/*.test.ts(x)`), 화면 흐름은 Playwright E2E(`e2e/*.spec.ts`), 접근성은 axe로 검사합니다.
+- E2E는 휴대폰·태블릿·PC 크기의 크로미움과 아이폰(WebKit)에서 돌고, Supabase와 Kakao SDK는 가짜 서버(`e2e/fake-server.ts`)가 대신합니다.
 - 버그를 고치면 고치기 전에 실패하는 테스트를 함께 넣습니다.
 
 ## 7. 배포
 
-GitHub Pages(https://ngmg.kr/)에 배포합니다.
+GitHub Pages(https://ngmg.kr/)에 배포합니다. `main`에 병합되고 CI가 성공하면 GitHub Actions가 배포합니다.
 
 ```bash
-# 로컬에서 빌드와 검사
-pnpm build
-
 # PR 전에 모든 검사 돌리기
 pnpm typecheck
 pnpm lint
+pnpm test
 pnpm test:e2e
-
-# main에 병합되면 GitHub Actions가 배포합니다
+pnpm build
 ```
 
-### 릴리스
-
-1. PR 안에서 `package.json`의 `version`과 `CHANGELOG.md`의 새 절(`## x.y.z - 날짜`)을 함께 고칩니다.
-2. merge 뒤 Deploy가 끝나고 사이트를 확인하면 `vX.Y.Z` 태그를 만들어 올립니다.
-
-   ```bash
-   git tag vX.Y.Z && git push origin vX.Y.Z
-   ```
+DB 마이그레이션(`supabase/migrations`)을 더했다면 앱을 병합하기 전에 `supabase db push --remote`로 운영 DB에 먼저 적용합니다. 버전과 릴리스 절차는 [개발 가이드](development.md#버전과-릴리스)를 따릅니다.
 
 ## 8. 환경 변수
 
