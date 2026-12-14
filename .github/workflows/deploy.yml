@@ -1,7 +1,11 @@
 name: Deploy
 
+# main의 CI가 성공으로 끝난 뒤에만 배포합니다(전에는 CI와 따로 돌아, CI가 실패한 커밋도 배포될 수 있었습니다).
+# 급할 때는 Actions 화면에서 직접 실행(workflow_dispatch)할 수 있습니다.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -16,23 +20,30 @@ concurrency:
 
 jobs:
   deploy:
+    # CI가 실패했거나 PR에서 돈 CI(포크 포함)의 완료에는 배포하지 않습니다.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     env:
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       VITE_KAKAO_MAP_KEY: ${{ secrets.VITE_KAKAO_MAP_KEY }}
+      # 저장소 변수. 'true'일 때만 Secrets 없이 데모를 배포합니다(Secrets가 지워졌을 때 운영 주소에 데모가 올라가는 일을 막음).
+      ALLOW_DEMO_DEPLOY: ${{ vars.ALLOW_DEMO_DEPLOY }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # CI가 검사한 바로 그 커밋을 배포합니다(직접 실행하면 고른 브랜치의 최신 커밋).
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Secrets가 모두 있으면 실서버용으로, 없으면 가상 데이터로 동작하는 데모로 빌드합니다.
+      # Secrets가 모두 있으면 실서버용으로 빌드합니다. 하나도 없으면 ALLOW_DEMO_DEPLOY 변수를 켠 저장소(데모용 포크)만 데모로 빌드합니다.
       - name: Build
         run: |
           if [ -n "$VITE_SUPABASE_URL" ] && [ -n "$VITE_SUPABASE_ANON_KEY" ] && [ -n "$VITE_KAKAO_MAP_KEY" ]; then
@@ -41,16 +52,11 @@ jobs:
           elif [ -n "$VITE_SUPABASE_URL$VITE_SUPABASE_ANON_KEY$VITE_KAKAO_MAP_KEY" ]; then
             echo "::error::Secrets 3개 중 일부만 있습니다. 모두 넣어 주세요."
             exit 1
-          else
-            echo "Building with demo mode (no secrets found)..."
+          elif [ "$ALLOW_DEMO_DEPLOY" = "true" ]; then
+            echo "Building with demo mode (no secrets, ALLOW_DEMO_DEPLOY=true)..."
             pnpm run build:demo
-          fi
-      - name: Verify Artifact Directory
-        run: |
-          ls -la dist/
-          echo "Checking if dist directory exists and contains files..."
-          if [ ! -d "dist" ]; then
-            echo "::error::Dist directory does not exist"
+          else
+            echo "::error::Secrets가 없습니다. 실서버용이면 Secrets 3개를 넣고, 데모를 배포하려면 저장소 변수 ALLOW_DEMO_DEPLOY를 true로 두세요."
             exit 1
           fi
       - uses: actions/upload-pages-artifact@v5
