@@ -6,8 +6,9 @@ on:
   pull_request:
 
 # 같은 PR에 새 커밋이 오면 앞선 실행은 멈춥니다. main은 커밋마다 끝까지 돌립니다.
+# (main을 한 묶음으로 두면 연달아 병합할 때 대기 중인 실행이 취소되므로, 커밋마다 묶음을 따로 둡니다.)
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
