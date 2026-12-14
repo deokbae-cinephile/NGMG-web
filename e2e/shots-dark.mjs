@@ -6,7 +6,8 @@ import { join } from 'node:path';
 
 const PORT = 5199;
 const url = `http://localhost:${PORT}/`;
-const SCREENSHOT_DIR = join(process.cwd(), 'public', 'screenshots');
+// public/에 두면 운영 사이트에 함께 배포되므로, 커밋하지 않는 test-results/ 아래에 저장합니다.
+const SCREENSHOT_DIR = join(process.cwd(), 'test-results', 'shots-dark');
 
 mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
