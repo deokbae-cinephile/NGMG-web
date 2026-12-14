@@ -6,6 +6,8 @@
 
 `.env.example`을 `.env.local`로 복사해 채웁니다. 배포할 때는 같은 이름으로 GitHub 저장소 Secrets에 넣습니다.
 
+배포(`.github/workflows/deploy.yml`)는 `main`의 CI가 성공으로 끝난 뒤에 돌고, Actions 화면에서 직접 실행할 수도 있습니다. Secrets 3개가 모두 있으면 실서버용으로 빌드합니다. 하나도 없으면 실패하며, 저장소 변수 `ALLOW_DEMO_DEPLOY`를 `true`로 둔 저장소(데모용 포크)만 데모로 빌드해 배포합니다.
+
 | 변수                                             | 용도                         |
 | ------------------------------------------------ | ---------------------------- |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`    | Supabase 연결. 없으면 앱이 시작되지 않습니다. |
