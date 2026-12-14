@@ -6,6 +6,7 @@ import { useCurrentWeather, usePrefetchWeather } from '../api/weather';
 import { WeatherBadge } from './weather-badge';
 import type { Place, PlaceKind } from '@/shared/api';
 import { useTheme, type KakaoMarkerClusterer } from '@/shared/lib';
+import { IconButton } from '@/shared/ui';
 import { useLocateControl } from './locate-control';
 import { applyRating, clusterStyle, createBasePin, createPin, pinOffsets } from '../model/pins';
 import { MapPopup } from './map-popup';
@@ -68,7 +69,7 @@ export const PlaceMap = ({ places, selectedId, picking, onSelect, onClose, onPic
   useEffect(() => {
     latest.current = { picking, onPick };
   });
-  const { map, error, tilesReady } = useKakaoMap(container, latest);
+  const { map, error, tilesReady, retry } = useKakaoMap(container, latest);
   const refitPopup = useFollowSelected({ map, container, popup, selected, offsets, focusKey });
   const locateControl = useLocateControl({ map, onMove: onClose, onLocated: (latitude, longitude) => setHere({ latitude, longitude }) });
 
@@ -205,8 +206,9 @@ export const PlaceMap = ({ places, selectedId, picking, onSelect, onClose, onPic
   if (error) {
     return (
       <>
-        <div role="alert" className="flex h-full items-center justify-center p-6 text-center text-muted">
-          지도를 불러오지 못했습니다. 목록과 검색으로 장소를 관리할 수 있습니다.
+        <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-muted">
+          <p role="alert">지도를 불러오지 못했습니다. 목록과 검색으로 장소를 관리할 수 있습니다.</p>
+          <IconButton icon="refresh" label="지도 다시 불러오기" onClick={retry} />
         </div>
         {/* 지도를 확대한 채 실패해도 '지도 작게'로 돌아올 수 있게 단추 묶음은 남깁니다. */}
         {toolGroup}

@@ -33,6 +33,19 @@ describe('holidayName', () => {
     expect(result).toBe('신정');
   });
 
+  it('제헌절과 노동절은 2026년부터 공휴일이다', () => {
+    expect(holidayName(new Date(2026, 6, 17))).toBe('제헌절');
+    expect(holidayName(new Date(2026, 4, 1))).toBe('노동절');
+    expect(holidayName(new Date(2025, 6, 17))).toBeUndefined();
+    expect(holidayName(new Date(2025, 4, 1))).toBeUndefined();
+  });
+
+  it('제헌절이 토요일이면 다음 월요일이 대체공휴일이다', () => {
+    // 2027년 7월 17일은 토요일
+    expect(holidayName(new Date(2027, 6, 17))).toBe('제헌절');
+    expect(holidayName(new Date(2027, 6, 19))).toBe('대체공휴일');
+  });
+
   it('공휴일이 아닌 날은 undefined를 반환한다', () => {
     // 2026년 11월 28일 (토) - 공휴일 아님
     const result = holidayName(new Date(2026, 10, 28));

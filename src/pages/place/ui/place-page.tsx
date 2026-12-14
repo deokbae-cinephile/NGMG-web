@@ -18,12 +18,22 @@ export const PlacePage = ({ id }: { id: string }) => {
   const summary = summarizeRecords(records.data ?? []);
 
   if (places.isPending) return <PageSkeleton variant="place" />;
+  // 장소 목록을 받지 못한 것과 없는 장소를 구분합니다. 받지 못했으면 없다고 하지 않고 다시 불러오게 합니다.
+  if (!place && places.error) {
+    return (
+      <div className="cell-body flex flex-col items-start gap-3">
+        <title>장소 | 낚고먹고</title>
+        <h1 className="title text-2xl">장소를 불러오지 못했습니다</h1>
+        <ErrorText error={places.error} />
+        <IconButton icon="refresh" label="다시 불러오기" disabled={places.isFetching} onClick={() => void places.refetch()} />
+      </div>
+    );
+  }
   if (!place) {
     return (
       <div className="cell-body">
         <title>장소 없음 | 낚고먹고</title>
         <h1 className="title text-2xl">장소를 찾을 수 없습니다</h1>
-        <ErrorText error={places.error} />
       </div>
     );
   }

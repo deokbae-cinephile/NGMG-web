@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { removePhotos, supabase, uploadPhoto } from '@/shared/api';
 import type { AnglerRatings, FishCatch, MenuItem, PlaceRecord, RecordDetails, RecordGearSet, RecordPhoto } from '../model';
-import { forEachLimit, OUTBOX_EVENT, outboxList, outboxPut, outboxRemove, photoFileKey, type OutboxItem } from '@/shared/lib';
+import { forEachLimit, OUTBOX_EVENT, outboxCount, outboxList, outboxPut, outboxRemove, photoFileKey, type OutboxItem } from '@/shared/lib';
 import { SAVE_KEY } from '@/shared/ui';
 import { itemPhotoPaths, ITEM_PHOTO_LIMIT, UPLOAD_LIMIT } from './shared';
 
@@ -174,6 +174,8 @@ export const useRecordOutbox = () => {
     let failed = 0;
     let tried = 0;
     try {
+      // 1분마다·화면에 돌아올 때마다 확인하므로, 비어 있으면 개수만 세고 끝냅니다(목록은 사진 파일까지 읽음).
+      if (!(await outboxCount())) return;
       for (const item of await outboxList<RecordInput>(OUTBOX_KIND)) {
         tried += 1; // 중간에 실패해도 기록은 이미 서버에 바뀌었을 수 있습니다.
         try {

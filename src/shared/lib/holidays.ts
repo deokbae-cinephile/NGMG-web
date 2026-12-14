@@ -10,23 +10,28 @@ const lunarKey = (date: Date) => {
 const SOLAR: Record<string, string> = {
   '01-01': '신정',
   '03-01': '삼일절',
+  '05-01': '노동절',
   '05-05': '어린이날',
   '06-06': '현충일',
+  '07-17': '제헌절',
   '08-15': '광복절',
   '10-03': '개천절',
   '10-09': '한글날',
   '12-25': '성탄절',
 };
+/** 이 해부터 공휴일인 날. 제헌절(18년 만에 다시)과 노동절은 2026년부터 공휴일이라, 그 전 해의 달력에는 표시하지 않습니다. */
+const SINCE: Record<string, number> = { 노동절: 2026, 제헌절: 2026 };
 const LUNAR: Record<string, string> = { '1/1': '설날', '1/2': '설날', '4/8': '부처님오신날', '8/14': '추석', '8/15': '추석', '8/16': '추석' };
 // 일요일과 겹치면 대체공휴일이 생기는 명절, 토·일요일과 겹치면 생기는 공휴일
 const SUNDAY_ONLY = new Set(['설날', '추석']);
-const WEEKEND = new Set(['삼일절', '어린이날', '광복절', '개천절', '한글날', '부처님오신날', '성탄절']);
+// 노동절은 대체공휴일 적용이 확인되지 않아 넣지 않았습니다.
+const WEEKEND = new Set(['삼일절', '어린이날', '제헌절', '광복절', '개천절', '한글날', '부처님오신날', '성탄절']);
 
 /** 그날의 공휴일 이름들. 어린이날과 부처님오신날처럼 둘이 겹칠 수 있습니다. */
 const baseHolidays = (date: Date) => {
   const names: string[] = [];
   const solar = SOLAR[toDateKey(date).slice(5)];
-  if (solar) names.push(solar);
+  if (solar && date.getFullYear() >= (SINCE[solar] ?? 0)) names.push(solar);
   const named = LUNAR[lunarKey(date)] ?? (lunarKey(addDays(date, 1)) === '1/1' ? '설날' : undefined); // 설 전날
   if (named) names.push(named);
   return names;

@@ -67,18 +67,11 @@ export const useSavePlace = () => {
 
 const deletePlace = async (place: Pick<Place, 'id' | 'photo_path'>) => {
   // 기록은 DB에서 함께 지워지지만 사진 파일은 직접 지워야 합니다.
-  const { data: photos, error: photoError } = await supabase
-    .from('record_photos')
-    .select('storage_path, records!inner(place_id)')
-    .eq('records.place_id', place.id);
-  const { data: fish, error: fishError } = await supabase
-    .from('fish_catches')
-    .select('photo_path, extra_photo_paths, records!inner(place_id)')
-    .eq('records.place_id', place.id);
-  const { data: menu, error: menuError } = await supabase
-    .from('menu_items')
-    .select('photo_path, extra_photo_paths, records!inner(place_id)')
-    .eq('records.place_id', place.id);
+  const [{ data: photos, error: photoError }, { data: fish, error: fishError }, { data: menu, error: menuError }] = await Promise.all([
+    supabase.from('record_photos').select('storage_path, records!inner(place_id)').eq('records.place_id', place.id),
+    supabase.from('fish_catches').select('photo_path, extra_photo_paths, records!inner(place_id)').eq('records.place_id', place.id),
+    supabase.from('menu_items').select('photo_path, extra_photo_paths, records!inner(place_id)').eq('records.place_id', place.id),
+  ]);
   if (photoError || fishError || menuError) throw new Error('장소를 삭제하지 못했습니다.');
   const { error } = await supabase.from('places').delete().eq('id', place.id);
   if (error) throw new Error('장소를 삭제하지 못했습니다.');
