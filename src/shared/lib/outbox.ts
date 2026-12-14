@@ -56,6 +56,12 @@ export const outboxList = async <T>(kind: string) => {
   return items.filter((item) => item.kind === kind).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 };
 
+/** 대기 중인 항목 수. 사진 파일까지 읽는 outboxList와 달리 개수만 셉니다(비었는지 자주 확인할 때 씀). */
+export const outboxCount = async () => {
+  if (typeof indexedDB === 'undefined') return 0;
+  return run('readonly', (store) => store.count());
+};
+
 export const outboxRemove = async (id: string) => {
   await run('readwrite', (store) => store.delete(id));
   changed();

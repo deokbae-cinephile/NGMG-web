@@ -202,7 +202,7 @@ const MenuDex = ({ keyword }: { keyword: string }) => {
   );
 };
 
-/** 도감: 어종, 표지, 메뉴를 탭으로 나냅니다. */
+/** 도감: 어종, 표지, 메뉴를 탭으로 나눕니다. */
 export const DexPage = () => {
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('fish');
   // 찾는 말은 탭마다 따로 기억합니다.

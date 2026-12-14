@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useState, type RefObject } from 'react';
 import { getPreference, loadKakao, setPreference, type Kakao, type KakaoMapInstance, type KakaoMouseEvent } from '@/shared/lib';
 import { START_VIEW } from './pins';
 
@@ -22,6 +22,7 @@ export const useKakaoMap = (
   const [map, setMap] = useState<KakaoMap>();
   const [error, setError] = useState(false);
   const [tilesReady, setTilesReady] = useState(false);
+  const [attempt, setAttempt] = useState(0); // 다시 불러오기를 누를 때마다 올려 아래 효과를 다시 돌립니다.
 
   useEffect(() => {
     let cancelled = false;
@@ -100,7 +101,13 @@ export const useKakaoMap = (
       detach();
     };
     // container와 latest는 ref라 바뀌지 않습니다.
-  }, [container, latest]);
+  }, [container, latest, attempt]);
 
-  return { map, error, tilesReady };
+  /** 지도를 불러오지 못했을 때(연결이 끊긴 채 들어온 경우 등) 화면을 떠나지 않고 다시 시도합니다. */
+  const retry = useCallback(() => {
+    setError(false);
+    setAttempt((count) => count + 1);
+  }, []);
+
+  return { map, error, tilesReady, retry };
 };

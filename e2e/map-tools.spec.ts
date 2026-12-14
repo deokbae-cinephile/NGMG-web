@@ -1,5 +1,5 @@
 // E2E: 지도 단추(위치 지정·현재 위치·여닫기 등 지도 도구)
-import { expect, test } from '@playwright/test';
+import { expect, test, type Route } from '@playwright/test';
 import { acceptDialogs, expectAccessible, fakeBackend, seed } from './support';
 
 acceptDialogs();
@@ -85,6 +85,18 @@ test('지도: 현재 위치 단추로 내 위치를 표시하고, 권한이 없�
   await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '현재 위치로 이동' })).toBeFocused(); // 닫은 뒤 초점이 길을 잃지 않습니다.
+});
+
+test('지도를 불러오지 못하면 다시 불러오기 단추로 화면을 떠나지 않고 다시 시도한다', async ({ page }) => {
+  await fakeBackend(page, seed());
+  const fail = (route: Route) => route.abort();
+  await page.route('https://dapi.kakao.com/**', fail);
+  await page.goto('./');
+  await expect(page.getByRole('alert').filter({ hasText: '지도를 불러오지 못했습니다' })).toBeVisible();
+  await page.unroute('https://dapi.kakao.com/**', fail); // 연결이 돌아옴
+  await page.getByRole('button', { name: '지도 다시 불러오기' }).click();
+  await expect(page.getByRole('region', { name: '장소 지도' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: '지도를 불러오지 못했습니다' })).toHaveCount(0);
 });
 
 test('지도를 불러오지 못해도 지도 단추(지도 작게 등)는 남아 확대를 닫을 수 있다', async ({ page }) => {

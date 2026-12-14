@@ -119,15 +119,15 @@ export const App = () => {
       {!splashDone && <Splash ready={session !== undefined && fontsReady} onDone={finishSplash} />}
       {session !== undefined && (
         <div className="contents" inert={!splashDone}>
-        <QueryClientProvider client={client}>
-          {session === null ? (
-            <LoginPage />
-          ) : (
-            <AppShell>
-              <Page />
-            </AppShell>
-          )}
-        </QueryClientProvider>
+          <QueryClientProvider client={client}>
+            {session === null ? (
+              <LoginPage />
+            ) : (
+              <AppShell>
+                <Page />
+              </AppShell>
+            )}
+          </QueryClientProvider>
         </div>
       )}
     </ErrorBoundary>

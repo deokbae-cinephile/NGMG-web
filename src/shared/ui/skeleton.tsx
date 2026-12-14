@@ -145,10 +145,10 @@ const LAYOUTS = {
     div('grid grid-cols-2 gap-px border-b border-line bg-line lg:grid-cols-4', ...times(4, STAT_TILE)),
     div('grid gap-px border-t border-line bg-line md:grid-cols-2', ...['w-40', 'w-28'].map((title) => section('bg-paper', head(title), div('cell-body flex flex-col gap-3', rankRow('w-full'), rankRow('w-1/2'))))),
   ),
-  // 도감: 탭, 찾기 칸, 카드
+  // 도감: 탭 셋(어종·표지·음식), 찾기 칸, 카드
   dex: div(
     '',
-    div('border-b border-line', div('grid h-12 grid-cols-2 border-b border-line', 'h-full', span('flex items-center justify-center', 'h-4 w-16')), div('dex-search', 'block h-11 w-full')),
+    div('border-b border-line', div('grid h-12 grid-cols-3 border-b border-line', 'h-full', ...times(2, span('flex items-center justify-center', 'h-4 w-16'))), div('dex-search', 'block h-11 w-full')),
     CARD_GRID,
   ),
   // 장소 상세: 장소 정보와 잡은 물고기 사진 / 기록 두 칸

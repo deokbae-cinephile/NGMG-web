@@ -151,7 +151,7 @@ export const StatsPage = () => {
             id="top-spots"
             title="자주 간 낚시 포인트"
             rows={spots}
-            detail={({ rating }) => <RatingChip rating={rating} />} // 자문 간 맛집처럼 평점만 보여 줍니다(마릿수는 사용자 요청으로 뺌).
+            detail={({ rating }) => <RatingChip rating={rating} />} // 자주 간 맛집처럼 평점만 보여 줍니다(마릿수는 사용자 요청으로 뺌).
           />
         </div>
         <div className="bg-paper">

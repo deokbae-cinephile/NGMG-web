@@ -1,5 +1,5 @@
 import { Writable } from '@/entities/session';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_PLACE, KindFilter, type KindFilterValue, usePlaces } from '@/entities/place';
 import { PlaceForm } from '@/features/place-form';
 import { usePlaceRatings } from '@/entities/record';
@@ -51,7 +51,8 @@ export const MapPage = () => {
     return () => cancelAnimationFrame(frame);
   }, [selectedId]);
 
-  const search = keyword.trim().toLowerCase();
+  // 글자를 칠 때마다 지도 핀을 모두 다시 만들지 않도록, 입력 칸은 바로 바꾸고 목록·핀은 입력이 잠깐 멈출 때 따라갑니다.
+  const search = useDeferredValue(keyword).trim().toLowerCase();
   // 지도가 핀을 불필요하게 다시 그리지 않도록 조건이 바뀔 때만 새로 만듭니다.
   const visible = useMemo(
     () =>
@@ -68,10 +69,6 @@ export const MapPage = () => {
     if (ra !== rb) return (rb ?? -1) - (ra ?? -1);
     return a.name.localeCompare(b.name, 'ko');
   });
-
-  const changeFilter = (next: Filter) => {
-    setFilter(next);
-  };
 
   const togglePicking = () => {
     dropPendingPick();
@@ -164,7 +161,7 @@ export const MapPage = () => {
 
         <div className="cell-body flex flex-col gap-5">
 
-          <KindFilter value={filter} onChange={changeFilter} />
+          <KindFilter value={filter} onChange={setFilter} />
 
           <SearchField label="이름·주소로 찾기" value={keyword} onChange={setKeyword} />
           <ErrorText error={error ?? ratingsError} />
