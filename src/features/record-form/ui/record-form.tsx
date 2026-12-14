@@ -172,7 +172,7 @@ export const RecordForm = ({ place, record, date, endDate, eventId, onDone }: Pr
   };
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
       {/* 맛집은 종료 날짜를 숨깁니다(사용자 요청). 날짜 칸 하나만 반 너비로 둡니다. */}
       <div className="grid grid-cols-2 gap-3">
         <Field

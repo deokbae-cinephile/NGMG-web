@@ -206,7 +206,7 @@ const MenuDex = ({ keyword }: { keyword: string }) => {
 export const DexPage = () => {
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('fish');
   // 찾는 말은 탭마다 따로 기억합니다.
-  const [keywords, setKeywords] = useState<Record<string, string>>({ fish: '', cover: '', menu: '' });
+  const [keywords, setKeywords] = useState<Record<(typeof TABS)[number]['value'], string>>({ fish: '', cover: '', menu: '' });
 
   return (
     <div>

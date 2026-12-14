@@ -205,16 +205,17 @@ export const useRecordOutbox = () => {
     let alive = true;
     const load = () => void outboxList<RecordInput>(OUTBOX_KIND).then((list) => alive && setItems(list)).catch(() => undefined);
     const onVisible = () => document.visibilityState === 'visible' && void flush();
+    const onOnline = () => void flush();
     load();
     const first = window.setTimeout(() => void flush(), 0); // 첫 화면을 그린 뒤 올립니다.
     window.addEventListener(OUTBOX_EVENT, load);
-    window.addEventListener('online', flush);
+    window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisible);
     const timer = window.setInterval(() => void flush(), 60_000);
     return () => {
       alive = false;
       window.removeEventListener(OUTBOX_EVENT, load);
-      window.removeEventListener('online', flush);
+      window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(timer);
       window.clearTimeout(first);
