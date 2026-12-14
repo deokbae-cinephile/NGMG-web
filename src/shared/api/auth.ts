@@ -103,78 +103,57 @@ export const createAuth = ({ url, key, storageKey }: { url: string; key: string;
     return { session: { ...data, expires_at: data.expires_at ?? now() + data.expires_in } };
   };
 
-  /** 갱신은 한 번에 하나만 보냅니다. 갱신 토큰이 무효면 로그아웃하고, 네트워크 오류면 세션을 두고 나중에 다시 시도합니다. */
-  const refresh = () =>
-    (refreshing ??= (async (): Promise<Session | null> => {
-      try {
-        // 다른 탭이 이미 갱신된 세션을 저장했으면 그것을 씁니다.
-        const stored = read();
-        if (stored && stored.expires_at - REFRESH_MARGIN > now()) {
-          set('TOKEN_REFRESHED', stored, false);
-          return stored;
-        }
-        
-        // 현재 세션 확인 (로그아웃되었으면 중단)
-        if (!current) {
-          refreshing = undefined;
-          return null;
-        }
-        
-        const usedToken = current.refresh_token;
-        const { session, error } = await request('/token?grant_type=refresh_token', { refresh_token: usedToken });
-        
-        // 요청 전까지 다른 탭이 세션을 바았거나 로그아웃되었는지 확인
-        const latest = readStored();
-        
-        // 저장소를 읽을 수 없으면(undefined) 이 탭의 세션만 비교
-        if (latest === undefined) {
-          // current가 여전히 같은 토큰을 쓰고 있는지 확인
-          if (current.refresh_token !== usedToken) {
-            refreshing = undefined;
-            return current; // 다른 탭이 이미 바换了
-          }
-        } else {
-          // 저장소 상태 확인
-          if (latest === null) {
-            // 다른 탭이 로그아웃했으면 로그아웃
-            set('SIGNED_OUT', null, false);
-            refreshing = undefined;
-            return null;
-          }
-          
-          // 다른 탭이 토큰을 갱신했으면 그걸 씀
-          if (latest.refresh_token !== usedToken) {
-            set('TOKEN_REFRESHED', latest, false);
-            refreshing = undefined;
-            return latest;
-          }
-          
-          // 현재 탭의 세션이 바였으면 중단
-          if (current.refresh_token !== usedToken) {
-            refreshing = undefined;
-            return current;
-          }
-        }
-        
-        // 토큰 갱신 처리
-        if (session) {
-          set('TOKEN_REFRESHED', session);
-        } else if (error && REVOKED.has(error.code ?? '')) {
-          // 갱신 토큰이 무효면 로그아웃
-          set('SIGNED_OUT', null);
-        } else {
-          // 네트워크 오류 등은 나중에 다시 시도
-          retryLater();
-        }
-        
-        refreshing = undefined;
-        return read();
-      } catch {
-        retryLater(); // 오프라인
-        refreshing = undefined;
-        return current;
+  /** 갱신 한 번. 갱신 토큰이 무효면 로그아웃하고, 네트워크 오류면 세션을 두고 나중에 다시 시도합니다. */
+  const runRefresh = async (): Promise<Session | null> => {
+    try {
+      // 다른 탭이 이미 갱신된 세션을 저장했으면 그것을 씁니다.
+      const stored = read();
+      if (stored && stored.expires_at - REFRESH_MARGIN > now()) {
+        set('TOKEN_REFRESHED', stored, false);
+        return stored;
       }
-    })());
+      if (!current) return null; // 이미 로그아웃된 상태
+
+      const usedToken = current.refresh_token;
+      const { session, error } = await request('/token?grant_type=refresh_token', { refresh_token: usedToken });
+
+      // 요청하는 사이 다른 탭이 로그아웃했거나 세션을 바꿨는지 확인합니다. 저장소를 읽을 수 없으면(undefined) 이 탭의 세션만 봅니다.
+      const latest = readStored();
+      if (latest === null) {
+        set('SIGNED_OUT', null, false);
+        return null;
+      }
+      if (latest && latest.refresh_token !== usedToken) {
+        set('TOKEN_REFRESHED', latest, false);
+        return latest;
+      }
+      // 이 탭의 세션이 그 사이 바뀌었으면(다시 로그인 등) 늦게 온 응답을 버립니다.
+      if (current?.refresh_token !== usedToken) return current;
+
+      if (session) {
+        set('TOKEN_REFRESHED', session);
+        return session;
+      }
+      if (error && REVOKED.has(error.code ?? '')) {
+        set('SIGNED_OUT', null);
+        return null;
+      }
+      retryLater(); // 서버·프록시의 일시 오류
+      return current;
+    } catch {
+      retryLater(); // 오프라인
+      return current;
+    }
+  };
+
+  /**
+   * 갱신은 한 번에 하나만 보냅니다. 진행 중이면 그 결과를 함께 기다립니다.
+   * 끝난 뒤(finally)에 자리를 비웁니다. 함수 안에서 비우면, 요청 없이 바로 끝나는 경로에서는 끝난 약속이 자리에 다시 들어가 이후 갱신이 영영 멈춥니다.
+   */
+  const refresh = () =>
+    (refreshing ??= runRefresh().finally(() => {
+      refreshing = undefined;
+    }));
 
   const ready = (async () => {
     current = read();
