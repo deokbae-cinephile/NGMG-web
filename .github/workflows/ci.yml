@@ -5,6 +5,15 @@ on:
     branches: [main]
   pull_request:
 
+# 같은 PR에 새 커밋이 오면 앞선 실행은 멈춥니다. main은 커밋마다 끝까지 돌립니다.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -13,14 +22,43 @@ jobs:
       VITE_SUPABASE_ANON_KEY: test-anon-key
     steps:
       - uses: actions/checkout@v7
+      # 문서(.md)와 문서 그림만 바뀐 PR은 아래 단계를 건너뛰고 성공으로 끝냅니다.
+      # (paths-ignore로 실행 자체를 빼면 필수 검사 결과가 없어 병합이 막히므로, 잡은 돌리고 단계만 건너뜁니다.)
+      - id: changes
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=$(gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --jq '.[].filename')
+          if echo "$files" | grep -qvE '\.md$|^documents/images/'; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "code=false" >> "$GITHUB_OUTPUT"; fi
       - uses: pnpm/action-setup@v6
+        if: steps.changes.outputs.code != 'false'
       - uses: actions/setup-node@v7
+        if: steps.changes.outputs.code != 'false'
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.changes.outputs.code != 'false'
       - run: pnpm run lint
+        if: steps.changes.outputs.code != 'false'
       - run: pnpm run typecheck
+        if: steps.changes.outputs.code != 'false'
       - run: pnpm run test
-      - run: pnpm exec playwright install --with-deps chromium
+        if: steps.changes.outputs.code != 'false'
+      # 브라우저는 Playwright 버전이 같으면 받아 둔 것을 다시 씁니다(시스템 라이브러리는 매번 설치).
+      - id: playwright
+        if: steps.changes.outputs.code != 'false'
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: browsers
+        if: steps.changes.outputs.code != 'false'
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-webkit
+      - run: pnpm exec playwright install --with-deps chromium webkit
+        if: steps.changes.outputs.code != 'false' && steps.browsers.outputs.cache-hit != 'true'
+      - run: pnpm exec playwright install-deps chromium webkit
+        if: steps.changes.outputs.code != 'false' && steps.browsers.outputs.cache-hit == 'true'
       - run: pnpm run test:e2e
+        if: steps.changes.outputs.code != 'false'
