@@ -1,7 +1,5 @@
 import type { Place } from '@/shared/api';
-import { addDays, parseDateKey, toDateKey } from '@/shared/lib';
-
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+import { addDays, parseDateKey, toDateKey, WEEKDAYS } from '@/shared/lib';
 
 /**
  * 맛집 영업 정보 한 줄: '11:00–21:00 · 월·화 휴무'. 적은 것만 씁니다(여는 시각만 있으면 '11:00부터').

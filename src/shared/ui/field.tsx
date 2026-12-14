@@ -1,6 +1,7 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
 
-const control =
+/** 글자 입력 칸의 공통 모양. 폼 안에서 직접 그리는 칸(음식 이름 등)도 같은 모양을 씁니다. */
+export const CONTROL_CLASS =
   'min-h-11 w-full rounded-none border border-field bg-surface px-3 py-2 text-ink placeholder:text-muted aria-invalid:border-danger';
 
 /** 안내와 오류를 입력 칸의 설명으로 연결합니다(화면 읽기 프로그램이 칸에 들어갈 때 함께 읽음). */
@@ -34,7 +35,7 @@ export const Field = ({ label, error, hint, hideLabel, ...props }: Props & Compo
     <Wrapper id={id} label={label} error={error} hint={hint} hideLabel={hideLabel}>
       <input
         id={id}
-        className={control}
+        className={CONTROL_CLASS}
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy(id, hint, error)}
         {...props}
@@ -50,7 +51,7 @@ export const TextareaField = ({ label, error, hint, ...props }: Props & Componen
       <textarea
         id={id}
         rows={3}
-        className={control}
+        className={CONTROL_CLASS}
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy(id, hint, error)}
         {...props}

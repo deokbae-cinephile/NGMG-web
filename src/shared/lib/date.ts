@@ -1,5 +1,6 @@
 // 날짜는 'yyyy-MM-dd' 문자열 키로 주고받습니다. 라이브러리 없이 Date만 씁니다. (한국은 서머타임이 없어 하루 단위 계산이 안전합니다.)
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+/** 요일 이름(0=일 … 6=토). 달력 머리와 휴무 요일 고르기에서도 씁니다. */
+export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const pad = (value: number) => String(value).padStart(2, '0');
 
 export const toDateKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

@@ -4,7 +4,7 @@ import { PlaceSearch, useSavePlace } from '@/entities/place';
 import type { PlaceDraft, PlaceKind } from '@/shared/api';
 import { ErrorText, Field, IconButton, RemovablePhoto, TextareaField } from '@/shared/ui';
 import { KindFieldset } from './kind-fieldset';
-import { useSubmitLock } from '@/shared/lib';
+import { useSubmitLock, WEEKDAYS } from '@/shared/lib';
 
 type Values = {
   name: string;
@@ -18,8 +18,6 @@ type Values = {
   close_time: string;
   closed_days: string[];
 };
-
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 type Props = { initial?: Partial<PlaceDraft> & { photo_url?: string }; onDone: () => void };
 

@@ -66,32 +66,24 @@ const placeItemPhotos = async (recordId: string, prefix: 'fish' | 'menu', item: 
   return { photo_path: all[0] ?? null, extra_photo_paths: all.slice(1), stale };
 };
 
-const saveFish = async (recordId: string, fish: FishInput[], removed: RecordInput['removedFish']) => {
-  if (removed.length) {
-    const removal = await supabase.from('fish_catches').delete().in('id', removed.map((item) => item.id));
-    if (removal.error) throw new Error('물고기 기록을 삭제하지 못했습니다.');
-    await removePhotos(removed.flatMap(itemPhotoPaths));
-  }
-  await forEachLimit(fish, UPLOAD_LIMIT, async (input, position) => {
-    const item = rowOf(input);
-    const photos = await placeItemPhotos(recordId, 'fish', input, '물고기');
-    const row = await supabase.from('fish_catches').upsert({ ...item, record_id: recordId, photo_path: photos.photo_path, extra_photo_paths: photos.extra_photo_paths, position });
-    if (row.error) throw new Error('물고기 기록을 저장하지 못했습니다.');
-    if (photos.stale.length) await removePhotos(photos.stale); // 바꾸거나 지운 옛 사진
-  });
-};
+/** 물고기와 음식은 표와 안내 문구만 다르고 저장 방식이 같습니다. */
+const ITEM_KINDS = {
+  fish: { table: 'fish_catches', label: '물고기', removeError: '물고기 기록을 삭제하지 못했습니다.', saveError: '물고기 기록을 저장하지 못했습니다.' },
+  menu: { table: 'menu_items', label: '음식', removeError: '음식을 삭제하지 못했습니다.', saveError: '음식을 저장하지 못했습니다.' },
+} as const;
 
-const saveMenu = async (recordId: string, items: MenuInput[], removed: RecordInput['removedMenu']) => {
+/** 뺀 칸을 지우고(사진 파일 포함), 남은 칸은 새 사진을 올린 뒤 순서대로 저장합니다. */
+const saveItems = async (kind: keyof typeof ITEM_KINDS, recordId: string, items: (FishInput | MenuInput)[], removed: RecordInput['removedFish']) => {
+  const { table, label, removeError, saveError } = ITEM_KINDS[kind];
   if (removed.length) {
-    const removal = await supabase.from('menu_items').delete().in('id', removed.map((item) => item.id));
-    if (removal.error) throw new Error('음식을 삭제하지 못했습니다.');
+    const removal = await supabase.from(table).delete().in('id', removed.map((item) => item.id));
+    if (removal.error) throw new Error(removeError);
     await removePhotos(removed.flatMap(itemPhotoPaths));
   }
-  await forEachLimit(items, UPLOAD_LIMIT, async (input) => {
-    const item = rowOf(input);
-    const photos = await placeItemPhotos(recordId, 'menu', input, '음식');
-    const row = await supabase.from('menu_items').upsert({ ...item, record_id: recordId, photo_path: photos.photo_path, extra_photo_paths: photos.extra_photo_paths });
-    if (row.error) throw new Error('음식을 저장하지 못했습니다.');
+  await forEachLimit(items, UPLOAD_LIMIT, async (input, position) => {
+    const photos = await placeItemPhotos(recordId, kind, input, label);
+    const row = await supabase.from(table).upsert({ ...rowOf(input), record_id: recordId, photo_path: photos.photo_path, extra_photo_paths: photos.extra_photo_paths, position });
+    if (row.error) throw new Error(saveError);
     if (photos.stale.length) await removePhotos(photos.stale); // 바꾸거나 지운 옛 사진
   });
 };
@@ -132,8 +124,8 @@ const saveRecord = async ({ files, removedPhotos, nextPosition, fish, removedFis
     if (row.error) throw new Error(`사진을 저장하지 못했습니다: ${file.name}`);
   });
 
-  await saveFish(values.id, fish, removedFish);
-  await saveMenu(values.id, menuItems, removedMenu);
+  await saveItems('fish', values.id, fish, removedFish);
+  await saveItems('menu', values.id, menuItems, removedMenu);
 };
 
 const OUTBOX_KIND = 'record';

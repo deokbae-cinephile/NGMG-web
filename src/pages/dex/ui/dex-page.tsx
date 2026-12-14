@@ -71,30 +71,21 @@ const NO_MENU: DexMenu[] = [];
 /** 끝까지 내리면 다음 카드를 붙이는 자리 */
 const DexEnd = ({ end }: { end: RefObject<HTMLDivElement | null> }) => <div ref={end} aria-hidden="true" className="h-px" />;
 
-/** 표지 도감. 연도·월로 찾고, 이미지가 칸 가득 차게 채워집니다. */
+/** 표지 도감에 실린 표지. 지금은 한 장이고, 늘어나면 여기에 더합니다. */
+const COVERS = [{ title: '월간어부 (2026년 12월호)', src: '/cover-dex.jpg' }];
+
+/** 표지 도감. 제목(연도·월)으로 찾고, 이미지가 칸 가득 차게 채워집니다. */
 const CoverDex = ({ keyword }: { keyword: string }) => {
-  const visible = useMemo(() => matches(keyword, '월간어부 (2026년 12월호)') ? [{ key: 'cover' }] : [], [keyword]);
+  const visible = COVERS.filter(({ title }) => matches(keyword, title));
 
   return (
     <>
       <Summary title="표지 도감" error={null} />
-      {!matches(keyword, '월간어부 (2026년 12월호)') && <p role="status" className="cell-body text-muted">'{keyword.trim()}'에 맞는 표지가 없습니다.</p>}
+      {visible.length === 0 && <p role="status" className="cell-body text-muted">'{keyword.trim()}'에 맞는 표지가 없습니다.</p>}
       <ol className="dex-grid">
-        {visible.map(({ key }) => (
-          <DexCard
-            key={key}
-            icon="layers"
-            photo={
-              <img
-                src="/cover-dex.jpg"
-                alt="월간어부 (2026년 12월호)"
-                className="w-full h-full object-cover"
-                loading="lazy"
-              />
-            }
-            hideInfo
-          >
-            <></>
+        {visible.map(({ title, src }) => (
+          <DexCard key={src} icon="layers" photo={<img src={src} alt={title} className="w-full h-full object-cover" loading="lazy" />} hideInfo>
+            {null}
           </DexCard>
         ))}
       </ol>

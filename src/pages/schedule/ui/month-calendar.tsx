@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react';
-import { addDays, startOfMonth, toDateKey } from '@/shared/lib';
+import { addDays, startOfMonth, toDateKey, WEEKDAYS } from '@/shared/lib';
 import { Icon } from '@/shared/ui';
 
 type Props = {
@@ -15,7 +15,6 @@ type Props = {
   cellClassOf: (day: Date) => string;
 };
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const sameDay = (a: Date, b: Date) => toDateKey(a) === toDateKey(b);
 const addMonths = (date: Date, months: number) => {
   const next = new Date(date.getFullYear(), date.getMonth() + months, 1);
