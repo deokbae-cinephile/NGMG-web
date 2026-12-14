@@ -72,7 +72,7 @@ test('지도: 현재 위치 단추로 내 위치를 표시하고, 권한이 없�
   // 권한을 거두면 이유와 해결 방법을 알립니다.
   await context.clearPermissions();
   await page.evaluate(() => {
-    navigator.geolocation.getCurrentPosition = (_ok, fail) => fail?.({ code: 1, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3, message: '' } as GeolocationPositionError);
+    navigator.geolocation.getCurrentPosition = (_ok, fail) => fail?.({ code: 1, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3, message: '' });
   });
   await page.getByRole('button', { name: '현재 위치로 이동' }).click();
   await expect(page.getByRole('alert')).toContainText('위치 권한이 꺼져 있습니다');

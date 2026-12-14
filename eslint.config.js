@@ -34,6 +34,8 @@ export default tseslint.config(
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-misused-promises': 'error',
       '@typescript-eslint/await-thenable': 'error',
+      // 타입이 이미 맞아 필요 없는 단언(as, !)은 쓰지 않습니다.
+      '@typescript-eslint/no-unnecessary-type-assertion': 'error',
     },
   },
 );

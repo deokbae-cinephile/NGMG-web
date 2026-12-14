@@ -191,7 +191,7 @@ export const MonthCalendar = ({ month, selected, onMonthChange, onSelect, label,
           ) : (
             <>
               <div className="flex items-center justify-between">
-                <button type="button" className="icon-button" aria-label="이전 해" onClick={() => setPickYear(pickYear! - 1)}>
+                <button type="button" className="icon-button" aria-label="이전 해" onClick={() => setPickYear(pickYear - 1)}>
                   <Icon name="chevronLeft" size={22} />
                 </button>
                 <button
@@ -199,12 +199,12 @@ export const MonthCalendar = ({ month, selected, onMonthChange, onSelect, label,
                   className="cal-caption"
                   aria-expanded="false"
                   aria-label={`${pickYear}년, 10년 단위로 연도 고르기`}
-                  onClick={() => setDecade(Math.floor(pickYear! / 10) * 10)}
+                  onClick={() => setDecade(Math.floor(pickYear / 10) * 10)}
                 >
                   {`${pickYear}년`}
                   <Icon name="chevronDown" size={18} />
                 </button>
-                <button type="button" className="icon-button" aria-label="다음 해" onClick={() => setPickYear(pickYear! + 1)}>
+                <button type="button" className="icon-button" aria-label="다음 해" onClick={() => setPickYear(pickYear + 1)}>
                   <Icon name="chevronRight" size={22} />
                 </button>
               </div>
@@ -216,7 +216,7 @@ export const MonthCalendar = ({ month, selected, onMonthChange, onSelect, label,
                     className="button px-0"
                     aria-pressed={pickYear === month.getFullYear() && index === month.getMonth()}
                     onClick={() => {
-                      onMonthChange(new Date(pickYear!, index, 1));
+                      onMonthChange(new Date(pickYear, index, 1));
                       closePicker();
                     }}
                   >
