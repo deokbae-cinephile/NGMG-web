@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { MenuItem } from '@/entities/record';
-import { Field, IconButton, TextareaField } from '@/shared/ui';
+import { CONTROL_CLASS, Field, IconButton, TextareaField } from '@/shared/ui';
 import { ItemPhotosField, type SavedPhoto } from './item-photos-field';
 import { AnglerRatingFields, toDraft, toRatings, type RatingDraft } from './angler-rating-fields';
 
@@ -80,7 +80,7 @@ export const MenuFieldset = ({ value, raters, showErrors, onChange }: Props) => 
                 }}
                 label={label}
                 rows={1}
-                className="menu-name min-h-11 w-full resize-none rounded-none border border-field bg-surface px-3 py-2 text-ink placeholder:text-muted aria-invalid:border-danger"
+                className={`menu-name resize-none ${CONTROL_CLASS}`}
                 placeholder="예: 모둠회 중"
                 maxLength={60}
                 value={row.name}
