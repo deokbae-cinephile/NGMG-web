@@ -30,6 +30,10 @@ export default tseslint.config(
       '@typescript-eslint/no-unsafe-return': 'error',
       '@typescript-eslint/no-unsafe-argument': 'error',
       '@typescript-eslint/no-unsafe-declaration-merging': 'error',
+      // 기다리지 않은 약속(오류가 조용히 사라짐)과, 값이 없는 자리에 넘긴 약속을 잡습니다.
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/await-thenable': 'error',
     },
   },
 );

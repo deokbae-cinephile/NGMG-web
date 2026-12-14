@@ -99,7 +99,7 @@ export const MapPage = () => {
           picking={picking}
           onSelect={setSelectedId}
           onClose={closePopup}
-          onPick={onPick}
+          onPick={(latitude, longitude) => void onPick(latitude, longitude)}
           focusKey={focusKey}
           // 현재 위치 단추 바로 앞에 그려, 키보드 이동 순서가 화면 위아래 순서와 같습니다.
           // 왼쪽 위 여닫는 지도 단추(위치 지정·무악재역, 그 아래 현재 위치는 PlaceMap이 붙임)와 오른쪽 아래 지도 확대·작게 단추

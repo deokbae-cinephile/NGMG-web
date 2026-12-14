@@ -154,7 +154,7 @@ test('게스트: 보기만 되고 추가·수정·삭제 버튼과 알림 켜기
 
 test('찾기 칸은 지도·전체 기록·도감 모두 같은 모양이다(안내 글자, 찾기 단추 없음, 입력하는 대로)', async ({ page }) => {
   await fakeBackend(page, seed());
-  for (const [url, name] of [['./', '이름·주소로 찾기'], ['./schedule', '기록 찾기 (장소·조과·어종·음식·메모)'], ['./dex', '어종 찾기 (어종·조사·장소)']]) {
+  for (const [url, name] of [['./', '이름·주소로 찾기'], ['./schedule', '기록 찾기 (장소·조과·어종·음식·메모)'], ['./dex', '어종 찾기 (어종·조사·장소)']] as const) {
     if (url === './schedule') await openRecords(page);
     else await page.goto(url);
     const box = page.getByRole('search').getByRole('searchbox', { name, exact: true });
