@@ -44,7 +44,8 @@ test('첫 로딩: 스플래시 로고가 보인 뒤 앱이 열리고, 새로고�
   await expect(page.locator('.splash .logo')).toHaveCount(0);
 });
 
-test('키보드: 본문 바로가기와 메뉴 이동이 동작한다', async ({ page }) => {
+test('키보드: 본문 바로가기와 메뉴 이동이 동작한다', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', '사파리 기본 설정은 Tab이 링크를 건너뜁니다(Option+Tab). 크로미움 프로젝트가 검사합니다.');
   await fakeBackend(page, seed());
   await page.goto('./schedule');
   await expect(page.getByRole('heading', { name: '달력' })).toBeVisible();

@@ -4,7 +4,8 @@ import { acceptDialogs, expectAccessible, expectFits, fakeBackend, place, seed }
 
 acceptDialogs();
 
-test('일정: 날짜를 눌러 장소가 붙은 일정을 만들고 삭제한다. 챙길 물품은 고르지 않아도 저장된다', async ({ page }, testInfo) => {
+test('일정: 날짜를 눌러 장소가 붙은 일정을 만들고 삭제한다. 챙길 물품은 고르지 않아도 저장된다', async ({ page, browserName }, testInfo) => {
+  test.skip(browserName === 'webkit', '사파리는 단추를 클릭해도 초점을 주지 않아(키보드로 누를 때만) 클릭 뒤 초점 검사가 맞지 않습니다. 크로미움 프로젝트가 검사합니다.');
   const db = await fakeBackend(page, { ...seed(), angler_gear: [{ id: 'g1', angler: '김 조사', category: '로드', brand: '다이와', name: '레가리스' }] });
   await page.goto('./schedule?date=2026-11-07');
   await expect(page.getByRole('heading', { name: '새벽 출조' })).toBeVisible();
@@ -157,7 +158,8 @@ test('맛집 기록은 종료 날짜가 없고, 일정에는 시작 시간이 �
   await expect(page.getByRole('dialog', { name: '일정 수정' }).getByLabel('시작 시간')).toHaveCount(0);
 });
 
-test('휴대폰 일정: 날짜를 누르면 아래에서 일정 추가 알림창이 올라오고, 머리의 일정 추가는 감춘다', async ({ page }, testInfo) => {
+test('휴대폰 일정: 날짜를 누르면 아래에서 일정 추가 알림창이 올라오고, 머리의 일정 추가는 감춘다', async ({ page, browserName }, testInfo) => {
+  test.skip(browserName === 'webkit', '사파리는 단추를 클릭해도 초점을 주지 않아(키보드로 누를 때만) 클릭 뒤 초점 검사가 맞지 않습니다. 크로미움 프로젝트가 검사합니다.');
   await fakeBackend(page, seed());
   await page.goto('./schedule?date=2026-11-07');
   await expect(page.getByRole('heading', { name: '새벽 출조' })).toBeVisible();
@@ -318,7 +320,8 @@ test('장소 찾기: 주소로 찾아 이름이 맞지 않아도, Kakao 결과�
   await expect(dialog.getByRole('button', { name: /^바다 횟집/ })).toHaveCount(1);
 });
 
-test('하루에 기록·일정이 여럿이면 위·아래 단추로 순서를 바꾸고, 맨 위·맨 아래에서는 더 옮기지 않는다', async ({ page }) => {
+test('하루에 기록·일정이 여럿이면 위·아래 단추로 순서를 바꾸고, 맨 위·맨 아래에서는 더 옮기지 않는다', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', '사파리는 단추를 클릭해도 초점을 주지 않아(키보드로 누를 때만) 클릭 뒤 초점 검사가 맞지 않습니다. 크로미움 프로젝트가 검사합니다.');
   const base = seed();
   base.places = [...base.places!, place('p8', '곱분이곱창', 'restaurant')];
   base.records = [

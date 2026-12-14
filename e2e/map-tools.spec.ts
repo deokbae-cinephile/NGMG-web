@@ -4,7 +4,8 @@ import { acceptDialogs, expectAccessible, fakeBackend, seed } from './support';
 
 acceptDialogs();
 
-test('지도 단추: 왼쪽 위에 여닫기·위치 지정·무악재역·현재 위치가 위에서 아래로 틈 없이 붙고, 오른쪽 아래에는 지도 확대만 있다. 목록 위는 장소 추가(왼쪽 끝)·목록 확대(오른쪽 끝)다. 무악재역은 길찾기 출발지다', async ({ page }) => {
+test('지도 단추: 왼쪽 위에 여닫기·위치 지정·무악재역·현재 위치가 위에서 아래로 틈 없이 붙고, 오른쪽 아래에는 지도 확대만 있다. 목록 위는 장소 추가(왼쪽 끝)·목록 확대(오른쪽 끝)다. 무악재역은 길찾기 출발지다', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', '사파리는 단추를 클릭해도 초점을 주지 않아(키보드로 누를 때만) 클릭 뒤 초점 검사가 맞지 않습니다. 크로미움 프로젝트가 검사합니다.');
   await fakeBackend(page, seed());
   await page.goto('./');
   const tools = page.getByRole('group', { name: '지도 단추' });
