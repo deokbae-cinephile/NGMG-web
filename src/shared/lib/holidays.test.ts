@@ -46,6 +46,12 @@ describe('holidayName', () => {
     expect(holidayName(new Date(2027, 6, 19))).toBe('대체공휴일');
   });
 
+  it('노동절이 토요일이면 다음 월요일이 대체공휴일이다', () => {
+    // 2027년 5월 1일은 토요일
+    expect(holidayName(new Date(2027, 4, 1))).toBe('노동절');
+    expect(holidayName(new Date(2027, 4, 3))).toBe('대체공휴일');
+  });
+
   it('공휴일이 아닌 날은 undefined를 반환한다', () => {
     // 2026년 11월 28일 (토) - 공휴일 아님
     const result = holidayName(new Date(2026, 10, 28));
