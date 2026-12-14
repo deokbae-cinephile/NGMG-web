@@ -231,3 +231,20 @@ test('저장 대기열이 비어 있으면 화면으로 돌아와도 기록을 �
   await page.waitForTimeout(500);
   expect(recordRequests).toBe(0);
 });
+
+test('운영 오류 기록: 화면 밖에서 난 오류를 DB에 한 줄 남기고, 같은 오류는 한 번만 남긴다', async ({ page }) => {
+  const db = await fakeBackend(page, seed());
+  await page.goto('./settings');
+  await expect(page.getByRole('heading', { name: '알림', exact: true })).toBeVisible();
+  // 같은 오류를 두 번 던집니다(처리하지 않은 오류는 전역 error 이벤트로 옵니다).
+  await page.evaluate(() => {
+    for (let count = 0; count < 2; count += 1) setTimeout(() => {
+      throw new Error('e2e 시험 오류');
+    });
+  });
+  await expect.poll(() => db.client_errors?.length).toBe(1);
+  expect(db.client_errors![0]).toMatchObject({ source: 'window', message: 'e2e 시험 오류', url: '/settings' });
+  await page.waitForTimeout(300); // 두 번째 오류가 늦게 들어오지 않는지 봅니다.
+  expect(db.client_errors).toHaveLength(1);
+});
+

@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { reportError } from '@/shared/api';
 import { IconButton } from './icon-button';
 
 /** 화면 코드가 실패해도 빈 화면 대신 안내를 보여 줍니다. 새 배포 직후 파일을 못 찾을 때도 새로고침으로 풀립니다. */
@@ -8,6 +9,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode; fallback?: R
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  /** 운영에서 무슨 오류였는지 알 수 있게 남깁니다(DB의 client_errors). */
+  componentDidCatch(error: unknown) {
+    reportError(error, 'boundary');
   }
 
   render() {
