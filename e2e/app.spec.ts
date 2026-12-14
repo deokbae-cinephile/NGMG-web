@@ -21,6 +21,18 @@ test('로그인 화면: 틀리면 안내하고 맞으면 들어간다', async ({
   await expect(page.getByRole('heading', { name: '내 장소', exact: true })).toBeVisible();
 });
 
+test('설정: 로그아웃하면 로그인 화면으로 바뀌고 이 기기의 로그인 정보를 지운다', async ({ page }) => {
+  await fakeBackend(page, seed());
+  await page.goto('./settings');
+  const account = page.getByRole('region', { name: '계정' });
+  await expect(account.getByRole('button', { name: '로그아웃' })).toBeVisible();
+  await expectFits(page);
+  await expectAccessible(page);
+  await account.getByRole('button', { name: '로그아웃' }).click(); // 확인 창은 acceptDialogs가 받습니다.
+  await expect(page.getByRole('button', { name: '로그인' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('sb-localhost-auth-token'))).toBeNull();
+});
+
 test('첫 로딩: 스플래시 로고가 보인 뒤 앱이 열리고, 새로고침하면 다시 보이지 않는다', async ({ page }) => {
   await fakeBackend(page, seed(), { intro: true });
   await page.goto('./');

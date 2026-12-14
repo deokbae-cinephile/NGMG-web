@@ -173,7 +173,7 @@ const LAYOUTS = {
       div('cell-body flex flex-col gap-4', div('grid grid-cols-3 divide-x divide-line border-y border-line', ...times(3, span('flex min-h-[6.5rem] flex-col gap-2 p-3', 'h-3 w-10', 'h-5 w-14'))), rows(2, 'record')),
     ),
   ),
-  // 설정: 알림, 화면 테마, 앱 설치, 앱 정보 (평점 대기는 있을 때만 보이므로 자리를 잡지 않습니다)
+  // 설정: 알림, 화면 테마, 앱 설치, 계정, 앱 정보 (평점 대기는 있을 때만 보이므로 자리를 잡지 않습니다)
   settings: div(
     '',
     ...(
@@ -181,6 +181,7 @@ const LAYOUTS = {
         ['w-12', ['h-5 w-16', 'h-3.5 w-4/5', 'h-11 w-24']],
         ['w-20', ['h-11 w-36']],
         ['w-20', ['h-3.5 w-4/5']],
+        ['w-12', ['h-5 w-40', 'h-3.5 w-4/5', 'h-11 w-20']],
         ['w-20', ['h-4 w-20']],
       ] as const
     ).map(([title, lines]) => section('border-b border-line', head(title), div('cell-body flex flex-col gap-2', ...lines))),

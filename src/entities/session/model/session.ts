@@ -22,7 +22,10 @@ export const signIn = async ({ email, password }: { email: string; password: str
   }
 };
 
-export type Role = 'member' | 'guest' | 'none';
+/** 이 기기에서 로그아웃합니다. 로그인 화면으로 바뀌고 화면에 남은 데이터와 오프라인 캐시는 지워집니다(app.tsx, auth.ts). */
+export const signOut = () => supabase.auth.signOut();
+
+export type Role ='member' | 'guest' | 'none';
 
 /**
  * 로그인한 계정의 역할. 'guest'는 보기만 할 수 있고, 멤버 행이 없으면 'none'입니다(DB의 RLS가 쓰기를 막습니다).

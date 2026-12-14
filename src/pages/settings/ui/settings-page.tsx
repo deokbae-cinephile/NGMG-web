@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { usePendingRatings, type PendingRating } from '@/entities/record';
 import { useCanWrite, useRole } from '@/entities/session';
+import { AccountSection } from './account-section';
 import { InstallSection } from './install-section';
 import { PushToggle } from './push-toggle';
 import { ThemeChoices } from './theme-toggle';
@@ -46,7 +47,7 @@ const PendingRatingList = ({ records }: { records: PendingRating[] }) => (
     </ul>
 );
 
-/** 설정: 평점 대기, 출조 알림, 화면 테마, 앱 설치, 앱 정보 */
+/** 설정: 평점 대기, 출조 알림, 화면 테마, 앱 설치, 계정, 앱 정보 */
 const SOURCES_URL = 'https://github.com/deokbae-cinephile/NGMG-web/blob/main/CREDITS.md';
 
 export const SettingsPage = () => {
@@ -65,6 +66,9 @@ export const SettingsPage = () => {
       </Section>
       <Section id="settings-install" title="앱 설치">
         <InstallSection />
+      </Section>
+      <Section id="settings-account" title="계정">
+        <AccountSection />
       </Section>
       <Section id="settings-about" title="앱 정보">
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-6 gap-y-2">

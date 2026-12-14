@@ -209,6 +209,17 @@ export const createAuth = ({ url, key, storageKey }: { url: string; key: string;
         return { error: { status: 0, message: 'network' } };
       }
     },
+    /**
+     * 이 기기에서만 로그아웃합니다(scope=local, 다른 기기의 로그인은 그대로).
+     * 화면은 바로 로그아웃하고, 서버의 세션 지우기는 실패해도(오프라인 등) 넘어갑니다. 기기에 토큰이 남지 않아 다시 쓸 수 없습니다.
+     */
+    signOut: async () => {
+      await ready;
+      const token = current?.access_token;
+      set('SIGNED_OUT', null);
+      if (!token) return;
+      await fetch(`${url}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${token}` } }).catch(() => undefined);
+    },
     /** 지금 세션을 먼저 한 번 알리고, 바뀔 때마다 알립니다. */
     onAuthStateChange: (listener: Listener) => {
       listeners.add(listener);
