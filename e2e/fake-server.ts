@@ -151,18 +151,6 @@ export const createFakeServer = (seed: Seed = {}) => {
     let result = [...rows];
     params.forEach((value, key) => {
       if (['select', 'order', 'offset', 'limit', 'columns', 'on_conflict'].includes(key)) return;
-      if (key === 'or') {
-        const terms = [...value.matchAll(/(\w+)\.ilike\."%(.*?)%"/g)];
-        const lists = [...value.matchAll(/(\w+)\.in\.\(([^)]*)\)/g)].map(([, column = '', list = '']) => [column, list.split(',')] as const);
-        const notEmpty = [...value.matchAll(/(\w+)\.neq\.(?=,|$)/g)].map(([, column = '']) => column);
-        result = result.filter(
-          (row) =>
-            terms.some(([, column = '', text = '']) => String(row[column]).toLowerCase().includes(text.toLowerCase())) ||
-            lists.some(([column, list]) => list.includes(String(row[column]))) ||
-            notEmpty.some((column) => row[column] !== '' && row[column] != null),
-        );
-        return;
-      }
       const [op, operand = ''] = [value.slice(0, value.indexOf('.')), value.slice(value.indexOf('.') + 1)];
       if (op === 'eq') result = result.filter((row) => String(read(row, key)) === operand);
       if (op === 'neq') result = result.filter((row) => String(read(row, key)) !== operand);
@@ -253,10 +241,20 @@ export const createFakeServer = (seed: Seed = {}) => {
       return json(event.packed_gear_ids);
     }
 
-    const table = path.split('/rest/v1/')[1] ?? '';
-    const rows = db[table];
+    // 기록 검색 함수(search_records): DB처럼 조과·메모·음식·동행 글, 잡은 물고기의 어종, 장소 이름에서 찾고, 뒤는 records 표를 읽을 때와 같습니다.
+    const searching = method === 'GET' && path.endsWith('/rest/v1/rpc/search_records');
+    const keyword = (url.searchParams.get('keyword') ?? '').trim().toLowerCase();
+    const has = (value: unknown) => String(value ?? '').toLowerCase().includes(keyword);
+    const found = (record: Row) =>
+      ['catches', 'memo', 'menu', 'companions'].some((column) => has(record[column])) ||
+      db.fish_catches!.some((fish) => fish.record_id === record.id && has(fish.species)) ||
+      has(db.places!.find((place) => place.id === record.place_id)?.name);
+
+    const table = searching ? 'records' : (path.split('/rest/v1/')[1] ?? '');
+    const rows = searching ? db.records!.filter(found) : db[table];
     if (!rows) return json({ message: `unknown ${table}` }, 404);
-    const params = url.searchParams;
+    const params = new URLSearchParams(url.searchParams);
+    params.delete('keyword'); // 함수 인자는 조건이 아닙니다.
 
     if (method === 'GET') {
       let result = apply(rows, params);

@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { supabase, type CalendarEvent, type PlaceKind } from '@/shared/api';
-import { cleanKeyword, recordSearchFilter, type PlaceRecord } from '../model';
+import type { PlaceRecord } from '../model';
 import { PAGE_SIZE, SELECT, withPhotoUrls, type Row } from './shared';
 
 /** 전체 기록 찾기 조건. 모두 함께 맞아야 합니다. */
@@ -10,30 +10,17 @@ type RecordFilters = { kind?: PlaceKind; keyword?: string };
 
 const fetchPage = async (page: number, { kind, keyword = '' }: RecordFilters) => {
   const from = page * PAGE_SIZE;
-  let query = supabase.from('records').select(SELECT);
+  const text = keyword.trim();
+  // 찾는 말이 있으면 DB 함수(search_records)가 조과·메모·음식·동행·어종·장소 이름에서 맞는 기록만 돌려줍니다. 조건·정렬·페이지는 표를 읽을 때와 같이 붙입니다.
+  let query = text ? supabase.fromFunction('search_records', { keyword: text }).select(SELECT) : supabase.from('records').select(SELECT);
   if (kind) query = query.eq('place.kind', kind);
-  const text = cleanKeyword(keyword);
-  if (text) {
-    // 어종과 장소 이름은 다른 표에 있어 맞는 기록과 장소를 먼저 찾아 조건에 더합니다.
-    const [fish, places] = await Promise.all([
-      supabase.from('fish_catches').select('record_id').ilike('species', `%${text}%`).limit(500),
-      supabase.from('places').select('id').ilike('name', `%${text}%`).limit(200),
-    ]);
-    if (fish.error || places.error) throw new Error('기록을 불러오지 못했습니다.');
-    query = query.or(
-      recordSearchFilter(
-        text,
-        [...new Set(fish.data.map((row) => row.record_id as string))],
-        places.data.map((row) => row.id as string),
-      ),
-    );
-  }
-  const { data, error } = await query
+  // 표와 함수 두 조회의 결과 타입이 달라, 돌려받는 행의 모양을 여기서 한 번 정합니다.
+  const { data, error } = (await query
     .order('visited_on', { ascending: false })
     .order('id')
-    .range(from, from + PAGE_SIZE - 1);
-  if (error) throw new Error('기록을 불러오지 못했습니다.');
-  return withPhotoUrls(data as unknown as Row[]);
+    .range(from, from + PAGE_SIZE - 1)) as { data: Row[] | null; error: unknown };
+  if (error || !data) throw new Error('기록을 불러오지 못했습니다.');
+  return withPhotoUrls(data);
 };
 
 export const useRecordPages = (filters: RecordFilters) =>

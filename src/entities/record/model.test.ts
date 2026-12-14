@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   fishLabel,
-  cleanKeyword,
-  recordSearchFilter,
   summarizeRecords,
   formatMenu,
   ratersOf,
@@ -32,31 +30,6 @@ describe('fishLabel', () => {
   it('어종이 없으면 "물고기"로 표시한다', () => {
     const fish = { species: null as unknown as string, length_cm: 20 };
     expect(fishLabel(fish)).toBe('물고기 20cm');
-  });
-});
-
-describe('cleanKeyword', () => {
-  it('특수 문자를 공백으로 변환하고 trim 한다', () => {
-    expect(cleanKeyword('test"_%')).toBe('test');
-  });
-
-  it('trim 후 반환한다', () => {
-    expect(cleanKeyword('  test  ')).toBe('test');
-  });
-});
-
-describe('recordSearchFilter', () => {
-  it('검색어와 ID 목록을 조합한다', () => {
-    const result = recordSearchFilter('test', ['id1', 'id2'], ['place1']);
-    expect(result).toContain('catches.ilike."%test%"');
-    expect(result).toContain('id.in.(id1,id2)');
-    expect(result).toContain('place_id.in.(place1)');
-  });
-
-  it('ID 목록이 없으면 검색어만 포함한다', () => {
-    const result = recordSearchFilter('test');
-    expect(result).toContain('catches.ilike."%test%"');
-    expect(result).not.toContain('in.');
   });
 });
 

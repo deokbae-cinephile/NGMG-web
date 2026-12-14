@@ -68,6 +68,8 @@ export const supabase = {
   auth,
   from: (table: string) => rest.from(table),
   rpc: (fn: string, args: Record<string, unknown>) => rest.rpc(fn, args),
+  /** 표의 행을 돌려주는 DB 함수(search_records)를 표처럼 읽습니다. from()처럼 select·조건·정렬·페이지를 이어 붙이고, GET이라 오프라인 캐시에도 저장됩니다. */
+  fromFunction: (fn: string, args: Record<string, unknown>) => rest.rpc(fn, args, { get: true }),
   /**
    * 읽기만 하는 DB 함수(집계)를 불러 결과를 돌려주고, 실패하면 message로 오류를 던집니다.
    * GET으로 불러, 서비스 워커가 다른 조회처럼 마지막 응답을 오프라인용으로 저장합니다.
