@@ -10,6 +10,7 @@
 - 사용자의 진행 중인 작업을 건드리지 않고, 비밀값·`.env`를 커밋하지 않습니다.
 - **작업 완료 시:** 테스트(`pnpm typecheck`, `pnpm lint`, `pnpm test`) 진행하고 기능 또는 단위별 커밋합니다.
 - **병합 완료 시:** `documents/ROADMAP.md`에서 작업 내역을 업데이트합니다.
+- **DB 마이그레이션:** 앱을 병합하기 전에 `supabase db push --remote`로 운영 DB에 먼저 적용합니다(없는 함수를 부르면 화면이 실패합니다).
 
 ## 명령
 
@@ -19,7 +20,7 @@ pnpm dev              # 개발 서버
 pnpm typecheck        # 타입 검사
 pnpm lint             # 린트(eslint + steiger)
 pnpm test             # 단위 테스트(Vitest)
-pnpm test:e2e         # E2E(Playwright, axe 접근성 검사 포함)
+pnpm test:e2e         # E2E(Playwright: 크로미움 3개 크기 + 아이폰 WebKit, axe 접근성 검사 포함)
 pnpm build            # 운영 빌드(tsc + vite + spa-pages)
 ```
 
@@ -34,13 +35,13 @@ src/
 ├─ widgets/    화면 단위로 조합하는 코드(app-shell 등)
 ├─ features/   한 기능의 폼: place-form, record-form, event-form, gear-form
 ├─ entities/   도메인 모델
-└─ shared/     두 곳 이상에서 쓰는 코드: api(Supabase·인증·사진), lib(날짜·라우터·저장 대기열), ui(공통 UI), config
+└─ shared/     두 곳 이상에서 쓰는 코드: api(Supabase·인증·사진·오류 기록), lib(날짜·공휴일·라우터·저장 대기열), ui(공통 UI), config
 
 e2e/           Playwright 시험, 가짜 서버(fake-server.ts), 데모(demo.ts)
 public/        정적 파일(아이콘, 서비스 워커 sw.js, manifest)
 scripts/       빌드 보조(spa-pages.mjs)
 supabase/      DB 마이그레이션, Edge Function(notify, backup)
-documents/     문서(development.md 개발 가이드, onboarding.md 코드 둘러보기, images/ README 화면)
+documents/     문서(development.md 개발 가이드, onboarding.md 코드 둘러보기, ROADMAP.md 로드맵, outbound-place-creation.md 기획안, images/ README 화면)
 ```
 
 ## 문서

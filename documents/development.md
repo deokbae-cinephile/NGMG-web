@@ -79,7 +79,7 @@ supabase db query --remote "select vault.create_secret('<CRON_SECRET>', 'notify_
 - 혼자 다녀온 기록(`records.solo_angler`, `20261201000000_solo_rating.sql`)은 그 사람의 평점 칸만 보이고, 그 평점이 곧 기록의 평점(맛집은 음식 평점)이라 평점 대기가 아닙니다. 혼자로 바꿔 숨은 칸의 평점은 저장하지 않습니다.
 - 평점 대기 판정은 앱(`pendingRating`), DB 함수(`pending_ratings`), 알림 함수(`notify`), E2E 가짜 서버(`e2e/fake-aggregates.ts`)가 같은 규칙을 따르므로 하나를 바꾸면 함께 고칩니다.
 - 통계의 출조 횟수와 잡은 물고기는 조사별로 셉니다(`year_stats`의 `angler_trips`·`angler_fish`, `20261202000000_angler_stats.sql`). 출조 횟수는 그해 낚시 장소에 남긴 기록의 날짜 수이고, 함께 다녀온 기록은 두 사람 모두에게, 혼자 다녀온 기록은 그 사람에게만 더합니다. 잡은 물고기는 물고기마다 적은 조사로 셉니다.
-- 손맛 확률은 조사마다 출조한 날 가운데 그 사람이 물고기를 한 마리라도 잡은 날의 비율(반올림한 %)이고, 근거를 '출조 n회 중 m회 손맛'으로 함께 씁니다(`angler_catch_days`). 월별 출조도 조사별로 셉니다(`angler_months`, 둘 다 `20261203000000_stats_by_angler.sql`). 막대는 김 조사 포인트 색(`accent`, 민트), 류 조사 코랄(`ryu`)로 칠하고 범례를 둡니다. 두 색은 dataviz 검증 스크립트의 적록 색약 구분(ΔE 12.7)과 일반 시각 구분(ΔE 21.0)을 라이트·다크 모두 통과합니다. 색을 바꿀 때는 민트와 짝지어 같은 스크립트로 다시 확인합니다.
+- 어복 확률은 조사마다 출조한 날 가운데 그 사람이 물고기를 한 마리라도 잡은 날의 비율(반올림한 %)입니다(`angler_catch_days`, `20261203000000_stats_by_angler.sql`). 최고 기록은 조사마다 가장 긴 물고기입니다(`angler_max_fish`). 연도를 고르지 않으면 모든 해를 합친 전체 통계입니다(`20261204000000_stats_all_years.sql`). 월별 출조 막대는 2.6.0에서 화면에서 뺐습니다.
 
 ## 오프라인 저장과 동시 수정
 
@@ -130,9 +130,10 @@ supabase db query --remote "select vault.create_secret('<CRON_SECRET>', 'notify_
 
 | 종류 | 위치 | 비고 |
 | --- | --- | --- |
-| E2E | `e2e/*.spec.ts`(앱·지도·일정·기록·도감통계·물품), 공통 도우미 `e2e/support.ts` | 화면 흐름 94개를 프로덕션 빌드로 360·768·1280px에서 검사합니다(일부는 특정 화면 크기만). 넘침, axe 접근성, 모든 화면의 아이콘 단추 크기(라이트·다크) 검사를 포함합니다. |
+| 단위 | `src/**/*.test.ts(x)` (Vitest, jsdom) | 날짜·공휴일·동시 처리·로그인 토큰 갱신·기록 모델·지도 핀·도감·통계 모델, 에러 바운더리 |
+| E2E | `e2e/*.spec.ts`(앱·지도·장소·일정·기록·도감통계·물품), 공통 도우미 `e2e/support.ts` | 화면 흐름을 프로덕션 빌드로 크로미움 360·768·1280px과 아이폰 13(WebKit)에서 검사합니다(일부는 특정 화면 크기만). 넘침, axe 접근성, 모든 화면의 아이콘 단추 크기(라이트·다크) 검사를 포함합니다. 사파리 동작이 다른 검사(클릭 뒤 단추 초점 등)는 WebKit에서 이유를 적어 건너뜁니다. |
 
-프로젝트를 가볍게 두려고 단위 테스트와 DB 권한 테스트는 두지 않습니다. E2E의 Supabase와 Kakao SDK는 `e2e/fake-server.ts`가 흉내 냅니다(`fakeBackend`). 실제 서비스와의 연동은 검증하지 않으므로, 서버를 연결한 뒤에는 직접 확인합니다.
+DB 권한 테스트는 두지 않습니다. E2E의 Supabase와 Kakao SDK는 `e2e/fake-server.ts`가 흉내 냅니다(`fakeBackend`). 실제 서비스와의 연동은 검증하지 않으므로, 서버를 연결한 뒤에는 직접 확인합니다. DB 함수를 새로 만들거나 바꿀 때는 `supabase start`로 로컬 Supabase(도커)를 띄워 마이그레이션을 적용해 확인한 뒤, 앱을 병합하기 전에 `supabase db push --remote`로 운영 DB에 먼저 적용합니다.
 
 ## 화면 설정 저장
 
@@ -148,8 +149,8 @@ supabase db query --remote "select vault.create_secret('<CRON_SECRET>', 'notify_
 | `ink` / `muted` | `#0a0a0a` / `#595959` | 글자·칸 선 / 보조 글자·라벨 |
 | `soft` / `field` | `#d9d9d9` / `#8c8c8c` | 옅은 구분선 / 입력란 테두리 |
 | `accent` | `#8ed8cb` (브랜드 CI, 아쿠아 민트) | 선택된 메뉴·필터·단추·체크 칸, 달력 표시, 그래프, 삭제 단추 바탕(그 위 글자·아이콘은 검정). CI 색이라 대비 보정 없이 그대로 씀 |
-| `ryu` | `#de8a77` (코랄) | 류 조사 색: 통계의 월별 출조 막대·범례(김 조사는 `accent`). 라이트·다크 같은 값 |
-| `kim-ink` / `ryu-ink` | `#22685d` / `#c26e59` (다크: `#8ed8cb` / `#de8a77`) | 통계의 조사별 큰 숫자(출조·잡은 물고기·손맛 확률). 밝은 화면은 큰 글자 대비 3:1 이상(6.28:1 / 3.55:1)이고 둘의 밝기를 벌려 적록 색약에서도 갈림(ΔE 9.3). 단위·막대 위 숫자 같은 작은 글자에는 쓰지 않음(4.5:1 미만) |
+| `ryu` | `#de8a77` (코랄) | 류 조사 색(김 조사는 `accent`). 쓰던 월별 출조 막대를 2.6.0에서 빼 지금은 쓰는 곳이 없습니다. 라이트·다크 같은 값 |
+| `kim-ink` / `ryu-ink` | `#22685d` / `#c26e59` (다크: `#8ed8cb` / `#de8a77`) | 통계의 조사별 큰 숫자(출조·잡은 물고기·어복 확률·최고 기록). 밝은 화면은 큰 글자 대비 3:1 이상(6.28:1 / 3.55:1)이고 둘의 밝기를 벌려 적록 색약에서도 갈림(ΔE 9.3). 단위 같은 작은 글자에는 쓰지 않음(4.5:1 미만) |
 | `sun` / `sat` | `#d4271b` / `#1f5fb4` | 일요일·공휴일 / 토요일 |
 | `danger` | `#b3221e` | 삭제·오류 |
 
@@ -175,10 +176,10 @@ supabase db query --remote "select vault.create_secret('<CRON_SECRET>', 'notify_
 ## 경량화 원칙
 
 - 구조는 FSD(Feature-Sliced Design)를 따르고 Steiger(`steiger.config.ts`)로 검사합니다. 한 화면에서만 쓰는 코드는 그 화면 슬라이스에 두고, 두 곳 이상에서 쓰게 되면 features·widgets로 올립니다. 폼 슬라이스 이름이 모두 `-form`이라 `fsd/repetitive-naming`만 끕니다.
-- 여러 기록을 모아 세는 값(장소 평점, 어종 목록, 연도별 통계, 어종·음식 도감, 평점 대기)은 DB 함수(`20261128000000_aggregates.sql`, `20261129000000_pending_ratings.sql`, 혼자 다녀온 기록을 반영한 `20261201000000_solo_rating.sql`·`20261202000000_angler_stats.sql`·`20261203000000_stats_by_angler.sql`, `security invoker`라 RLS 그대로)가 셉니다. 앱이 부르는 함수는 로그인한 계정(authenticated)만 실행할 수 있게 하므로(`20261130000000_rpc_execute_authenticated.sql`), 새 함수를 만들면 같은 식으로 anon·PUBLIC 실행 권한을 거둡니다. 읽기 함수는 `supabase.read`(GET)로 불러 서비스 워커가 오프라인용으로 저장합니다. E2E 가짜 서버는 `e2e/fake-aggregates.ts`가 같은 규칙으로 흉내 내므로, 함수를 바꾸면 둘을 함께 고칩니다.
+- 여러 기록을 모아 세는 값(장소 평점, 어종 목록, 연도별 통계, 어종·음식 도감, 평점 대기)은 DB 함수(`20261128000000_aggregates.sql`, `20261129000000_pending_ratings.sql`, 혼자 다녀온 기록을 반영한 `20261201000000_solo_rating.sql`·`20261202000000_angler_stats.sql`·`20261203000000_stats_by_angler.sql`, `security invoker`라 RLS 그대로)가 셉니다. 기록 검색(`search_records`)과 기록 저장(`save_record`)도 DB 함수입니다(`20261214000000_search_records.sql`, `20261214000100_save_record.sql`). 앱이 부르는 함수는 로그인한 계정(authenticated)만 실행할 수 있게 하므로(`20261130000000_rpc_execute_authenticated.sql`), 새 함수를 만들면 같은 식으로 anon·PUBLIC 실행 권한을 거둡니다. 읽기 함수는 `supabase.read`(GET)로 불러 서비스 워커가 오프라인용으로 저장합니다. E2E 가짜 서버는 `e2e/fake-aggregates.ts`가 같은 규칙으로 흉내 내므로, 함수를 바꾸면 둘을 함께 고칩니다.
 
-- 라우터는 `src/shared/lib/router.tsx`(History API), 달력은 `src/pages/schedule/month-calendar.tsx`(WAI-ARIA 날짜 표 패턴), 날짜 계산은 `src/shared/lib/date.ts`(Date·Intl)로 직접 만들어 라이브러리를 쓰지 않습니다.
-- Supabase는 `supabase-js` 대신 DB 클라이언트(`postgrest-js`)만 씁니다(`src/shared/api/supabase.ts`). 로그인은 비밀번호 로그인과 토큰 갱신만 하는 작은 클라이언트(`src/shared/api/auth.ts`)로, 사진 저장소는 서명 주소·올리기·지우기 요청을 직접 보냅니다. 저장 키와 세션 모양이 supabase-js와 같아 로그인이 유지됩니다.
+- 라우터는 `src/shared/lib/router.tsx`(History API), 달력은 `src/pages/schedule/ui/month-calendar.tsx`(WAI-ARIA 날짜 표 패턴), 날짜 계산은 `src/shared/lib/date.ts`(Date·Intl)로 직접 만들어 라이브러리를 쓰지 않습니다.
+- Supabase는 `supabase-js` 대신 DB 클라이언트(`postgrest-js`)만 씁니다(`src/shared/api/supabase.ts`). 로그인은 비밀번호 로그인·토큰 갱신·로그아웃만 하는 작은 클라이언트(`src/shared/api/auth.ts`)로, 사진 저장소는 서명 주소·올리기·지우기 요청을 직접 보냅니다. 저장 키와 세션 모양이 supabase-js와 같아 로그인이 유지됩니다.
 - 사진은 올릴 때(가로 3200px이 넘는 큰 사진은 먼저 줄여 읽어 휴대폰 메모리를 아낌) 긴 변 1600px 원본과 480px 썸네일(`*.thumb.jpg`)을 함께 저장합니다(`src/shared/api/photos.ts`). 잡은 물고기·음식은 칸마다 5장까지이며, 대표(첫) 사진은 `photo_path`, 나머지 4장은 `extra_photo_paths`에 둡니다(`20261125000000_item_photos.sql`). 도감·사진 모아 보기의 대표 사진은 `photo_path`를 그대로 씁니다. 64px 칸과 도감 카드는 썸네일을 쓰고, 썸네일이 없는 예전 사진은 원본을 씁니다. 사진은 한 번만 읽어 둘을 만들고, 여러 장은 3장씩 함께 올리되 풀기·줄이기는 한 장씩 차례로 해 메모리 최고점을 낮춥니다(`forEachLimit`, `compressImageWithThumb`). 올리기 전 미리보기는 Object URL로 보여 주고 사라지면 풉니다. 받아 둔 서명 주소는 1시간 넘게 남았으면 다시 쓰고, 글꼴 CSS의 woff 대체 경로는 빌드에서 뺍니다(`vite.config.ts`). 도감은 화면에 보이는 대표 사진만 서명 주소를 받습니다.
 - 첫 화면인 로그인 폼은 기본 HTML 폼으로 만들고, `react-hook-form`은 장소·기록·일정 폼을 열 때만 받습니다.
 - 사진 여러 장은 브라우저 기본 가로 스크롤(scroll-snap)로 넘깁니다. 슬라이드 라이브러리(Embla)는 일부 휴대폰에서 밀어도 넘어가지 않아 걷어 냈습니다. 슬라이드 코드는 사진이 두 장 이상인 기록을 처음 그릴 때 받습니다.
