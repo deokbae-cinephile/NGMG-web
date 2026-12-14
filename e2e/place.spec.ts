@@ -1,5 +1,5 @@
 // E2E: 장소 관리(추가·수정·삭제, 목록 표시)
-import { expect, test } from '@playwright/test';
+import { expect, test, type Route } from '@playwright/test';
 import { acceptDialogs, expectAccessible, expectFits, fakeBackend, LONG_NAME, seed } from './support';
 
 acceptDialogs();
@@ -173,4 +173,16 @@ test('장소 목록: 이름이 길어도 분류·평점 태그와 같은 줄에 
     expect(lines.sameLine).toBe(true); // 태그가 다음 줄로 내려가지 않습니다.
     expect(lines.rows).toBe(2); // 이름 줄 + 주소 줄
   }
+});
+
+test('장소 상세: 장소 목록을 받지 못하면 없는 장소라고 하지 않고 다시 불러오게 한다', async ({ page }) => {
+  await fakeBackend(page, seed());
+  const fail = (route: Route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+  await page.route('**/fake-supabase/rest/v1/places**', fail);
+  await page.goto('./place?id=p1');
+  await expect(page.getByRole('heading', { name: '장소를 불러오지 못했습니다' })).toBeVisible();
+  await expect(page.getByText('장소를 찾을 수 없습니다')).toHaveCount(0);
+  await page.unroute('**/fake-supabase/rest/v1/places**', fail); // 서버가 돌아옴
+  await page.getByRole('button', { name: '다시 불러오기' }).click();
+  await expect(page.getByRole('heading', { name: '거문도 방파제', exact: true })).toBeVisible();
 });

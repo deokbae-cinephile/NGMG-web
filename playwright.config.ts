@@ -15,9 +15,9 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 } } },
     { name: 'tablet', use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 } } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
-    // 아이폰 사파리(WebKit) 스모크: 주로 아이폰에서 쓰는 앱이라 다른 엔진에서도 화면·폼이 도는지 봅니다.
-    // 지금은 WebKit에서 모두 통과하는 파일만 돌립니다(단추를 누른 뒤의 초점처럼 사파리 동작이 다른 검사는 아직 옮기지 않음).
-    { name: 'webkit', testMatch: /(place|dex-stats|gear)\.spec\.ts$/, use: { ...devices['iPhone 13'] } },
+    // 아이폰 사파리(WebKit): 주로 아이폰에서 쓰는 앱이라 다른 엔진에서도 모든 스펙을 한 번 더 돌립니다.
+    // 사파리 동작이 다른 검사(클릭 뒤 단추 초점 등)와 크로미움 전용 도구를 쓰는 검사는 스펙에서 이유를 적어 건너뜁니다.
+    { name: 'webkit', use: { ...devices['iPhone 13'] } },
   ],
   webServer: {
     command: `pnpm run build && pnpm run preview --port ${PORT} --strictPort`,

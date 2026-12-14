@@ -76,7 +76,8 @@ test('지도: 확대한 지도에서도 위치를 지정하고, 고르면 지도
   await expect(page.getByRole('dialog', { name: '새 장소' })).toBeVisible();
 });
 
-test('지도: 지도 확대는 지도를 화면 전체로, 목록 확대는 목록이 지도 위를 채우고, 작게 단추나 Esc로 돌아온다', async ({ page }) => {
+test('지도: 지도 확대는 지도를 화면 전체로, 목록 확대는 목록이 지도 위를 채우고, 작게 단추나 Esc로 돌아온다', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', '사파리는 단추를 클릭해도 초점을 주지 않아(키보드로 누를 때만) 클릭 뒤 초점 검사가 맞지 않습니다. 크로미움 프로젝트가 검사합니다.');
   await fakeBackend(page, seed());
   await page.goto('./');
   await expect(page.locator('.pin').first()).toBeVisible();

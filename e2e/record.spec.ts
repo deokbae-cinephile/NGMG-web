@@ -322,7 +322,8 @@ test('기록 사진 여러 장은 슬라이드로 넘긴다', async ({ page }) =
 
 test.describe('터치 화면', () => {
   test.use({ hasTouch: true });
-  test('기록 사진은 손가락으로 밀어 넘긴다', async ({ page }) => {
+  test('기록 사진은 손가락으로 밀어 넘긴다', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', '터치 흉내에 쓰는 CDP는 크로미움에서만 됩니다.');
     // 화면 확대를 막는 touch-action: manipulation 아래에서도 옆으로 미는 동작을 브라우저가 가져가지 않아야 합니다.
     await fakeBackend(page, {
       ...seed(),
@@ -478,7 +479,8 @@ test('전체 기록: 분류 필터는 지도와 같은 붙인 아이콘 단추�
   await expect(group.getByRole('button', { name: '맛집' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('음식 가격 칸: 초점이 있을 때 마우스 휠을 굴려도 값이 바뀌지 않고, 쉼표·원만 지우며 잘못된 값은 안내한다', async ({ page }) => {
+test('음식 가격 칸: 초점이 있을 때 마우스 휠을 굴려도 값이 바뀌지 않고, 쉼표·원만 지우며 잘못된 값은 안내한다', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', '모바일 WebKit은 마우스 휠 흉내를 지원하지 않습니다.');
   await fakeBackend(page, seed());
   await page.goto('./place?id=p2');
   await page.getByRole('button', { name: '기록 추가' }).click();
