@@ -24,7 +24,9 @@ export const EventForm = ({ date, event, onDone }: Props) => {
   const [place, setPlace] = useState<PlaceDraft | null>(event?.place ?? null);
   // 일정 날짜에 휴무 요일이 낀 맛집은 고를 수 없고, 고른 뒤 날짜를 바꿔 휴무일이 되면 저장할 때 막습니다(사용자 요청).
   const [start, end] = useWatch({ control, name: ['date', 'end_date'] });
-  const placeClosed = place ? closedReason(place, start, end) : undefined;
+  // 이미 그 장소로 잡혀 있던 일정이 나중에 폐점하면 저장은 막지 않고 안내만 합니다(메모 등을 고칠 수 있게). 새로 고르면 막습니다.
+  const keptClosed = Boolean(place?.closed && place.id && place.id === event?.place?.id);
+  const placeClosed = place && !keptClosed ? closedReason(place, start, end) : undefined;
   const [closedShown, setClosedShown] = useState(false);
   const placeArea = useRef<HTMLFieldSetElement>(null);
   const places = usePlaces();
@@ -100,7 +102,7 @@ export const EventForm = ({ date, event, onDone }: Props) => {
         />
       </div>
 
-      <fieldset ref={placeArea} className="flex flex-col gap-2" aria-describedby={placeClosed ? 'event-place-closed' : undefined}>
+      <fieldset ref={placeArea} className="flex flex-col gap-2" aria-describedby={placeClosed || keptClosed ? 'event-place-closed' : undefined}>
         <legend className="mono-label pb-1.5">장소</legend>
         {place ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border border-line p-3">
@@ -115,7 +117,14 @@ export const EventForm = ({ date, event, onDone }: Props) => {
         )}
         {/* 날짜를 바꾸다 휴무일이 되면 바로 알리도록 늘 있는 상태 영역에 안내를 씁니다. */}
         <p id="event-place-closed" role="status" className={`text-sm empty:hidden ${closedShown ? 'text-danger' : 'text-muted'}`}>
-          {placeClosed ? `${placeClosed}라 이 날짜에는 고를 수 없습니다. 날짜를 바꾸거나 장소를 빼 주세요.` : ''}
+          {/* 폐점은 날짜를 바꿔도 풀리지 않으므로 장소를 빼라고만 안내합니다. */}
+          {keptClosed
+            ? '폐점한 장소입니다. 다른 장소로 바꾸거나 일정을 정리해 주세요.'
+            : placeClosed
+              ? place?.closed
+                ? '폐점한 장소라 고를 수 없습니다. 장소를 빼 주세요.'
+                : `${placeClosed}라 이 날짜에는 고를 수 없습니다. 날짜를 바꾸거나 장소를 빼 주세요.`
+              : ''}
         </p>
         {place && !place.id && (
           <label className="flex min-h-11 items-center gap-2">

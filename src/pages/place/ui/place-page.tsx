@@ -50,7 +50,11 @@ export const PlacePage = ({ id }: { id: string }) => {
       <h1 className="sr-only">{`${place.name} 장소 상세`}</h1>
       <section aria-labelledby="place-title" className="pane">
         <div className="cell-head">
-          <KindBadge kind={place.kind} />
+          <span className="flex items-center gap-2">
+            <KindBadge kind={place.kind} />
+            {/* 폐점은 영업 정보가 없는 장소(낚시 등)에도 보이도록 분류 옆에 띄웁니다. */}
+            {place.closed && <ClosedToday place={place} />}
+          </span>
         </div>
         {place.photo_url && <img src={place.photo_url} alt={`${place.name} 사진`} className="aspect-[3/2] w-full border-b border-line object-cover" />}
         <div className="cell-body flex flex-col gap-4">
@@ -59,7 +63,7 @@ export const PlacePage = ({ id }: { id: string }) => {
           {formatHours(place) && (
             <p>
               <span className="mono-label mr-2">영업</span>
-              {formatHours(place)} <ClosedToday place={place} />
+              {formatHours(place)} {!place.closed && <ClosedToday place={place} />}
             </p>
           )}
           {place.memo && <p className="whitespace-pre-wrap break-words">{place.memo}</p>}
@@ -89,9 +93,12 @@ export const PlacePage = ({ id }: { id: string }) => {
           <div className="flex items-baseline gap-3">
             <h2 id="place-records-title" className="title text-xl">기록</h2>
           </div>
-          <Writable>
-            <IconButton icon="notePlus" label="기록 추가" primary onClick={() => setRecordForm({})} />
-          </Writable>
+          {/* 폐점한 장소에는 새 방문 기록을 더하지 않습니다(사용자 요청). 지난 기록 수정과 일정에서 남기는 기록은 그대로 됩니다. */}
+          {!place.closed && (
+            <Writable>
+              <IconButton icon="notePlus" label="기록 추가" primary onClick={() => setRecordForm({})} />
+            </Writable>
+          )}
         </div>
         <div className="cell-body flex flex-col gap-4">
           <ErrorText error={records.error} />

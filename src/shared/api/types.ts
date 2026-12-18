@@ -13,6 +13,8 @@ export type Place = {
   open_time?: string | null;
   close_time?: string | null;
   closed_days?: number[];
+  /** 폐점한 장소인지. 모든 분류에 쓰며, 켜져 있으면 새 일정·새 기록에 고를 수 없습니다. */
+  closed?: boolean;
   created_at?: string;
   /** 화면에 보여 줄 서명된 사진 주소 (저장하지 않습니다) */
   photo_url?: string;

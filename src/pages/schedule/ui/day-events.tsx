@@ -1,5 +1,6 @@
 import { Writable } from '@/entities/session';
 import { useDeleteEvent, useReorderEvents } from '@/entities/event';
+import { ClosedToday } from '@/entities/place';
 import { GearChecklist } from './gear-checklist';
 import type { CalendarEvent } from '@/shared/api';
 import { placePath } from '@/shared/config';
@@ -38,9 +39,13 @@ export const DayEvents = ({ events, pending, error, revealId, onEdit }: Props) =
                 <h4 className="break-words">{event.title}</h4>
                 {event.end_date !== event.date && <p className="text-sm text-muted">{`${formatStay(event.date, event.end_date)} · ${formatDateRange(event.date, event.end_date)}`}</p>}
                 {event.place && (
-                  <Link to={placePath(event.place.id)} className="text-sm underline underline-offset-4">
-                    {event.place.name}
-                  </Link>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <Link to={placePath(event.place.id)} className="text-sm underline underline-offset-4">
+                      {event.place.name}
+                    </Link>
+                    {/* 일정을 잡은 뒤 폐점한 장소를 알립니다. 오늘 휴무는 일정 날짜와 무관하므로 폐점일 때만 띄웁니다. */}
+                    {event.place.closed && <ClosedToday place={event.place} />}
+                  </span>
                 )}
                 {event.memo && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted">{event.memo}</p>}
                 <GearChecklist event={event} reveal={event.id === revealId} />

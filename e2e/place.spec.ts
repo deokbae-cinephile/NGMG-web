@@ -118,6 +118,23 @@ test('맛집: 오늘이 휴무 요일이면 목록·말풍선·상세에 오늘 
   await expectAccessible(page);
 });
 
+test('폐점: 낚시 장소도 폐점으로 저장하면 목록·상세에 폐점을 띄우고 새 기록 추가를 숨긴다', async ({ page }) => {
+  const db = await fakeBackend(page, seed());
+  await page.goto('./place?id=p1');
+  await expect(page.getByRole('button', { name: '기록 추가' })).toBeVisible();
+  await page.getByRole('button', { name: '장소 수정' }).click();
+  const dialog = page.getByRole('dialog', { name: '장소 수정' });
+  await dialog.getByRole('checkbox', { name: '폐점' }).check();
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog).toBeHidden();
+  expect(db.places!.find((item) => item.id === 'p1')).toMatchObject({ closed: true });
+  await expect(page.getByText('폐점', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '기록 추가' })).toHaveCount(0);
+  await expectAccessible(page);
+  await page.goto('./');
+  await expect(page.getByRole('list', { name: '장소 목록' }).getByRole('listitem').filter({ hasText: '거문도 방파제' }).getByText('폐점', { exact: true })).toBeVisible();
+});
+
 test('장소: 분류에 숙박·기타가 있고, 맛집은 영업시간과 휴무 요일을 저장해 보여 준다', async ({ page }) => {
   const db = await fakeBackend(page, seed());
   await page.goto('./');

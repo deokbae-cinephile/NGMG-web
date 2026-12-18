@@ -1,6 +1,7 @@
 import { Writable } from '@/entities/session';
 import { useState } from 'react';
 import { usePastEvents, useUpcomingEvents } from '@/entities/event';
+import { ClosedToday } from '@/entities/place';
 import { useRecordedEventIds } from '@/entities/record';
 import { RecordForm } from '@/features/record-form';
 import type { CalendarEvent } from '@/shared/api';
@@ -34,6 +35,8 @@ export const ScheduleSide = ({ selected, onPick }: { selected: string; onPick: (
                   <span className="flex items-center gap-2">
                     <span className="badge badge-solid">{event.date < toDateKey(new Date()) ? '진행 중' : formatDday(event.date)}</span>
                     <span>{event.title}</span>
+                    {/* 다가오는 일정의 장소가 폐점했으면 미리 알립니다. */}
+                    {event.place?.closed && <ClosedToday place={event.place} />}
                   </span>
                   <span className="text-sm text-muted">{`${formatDateRange(event.date, event.end_date)} ${formatStay(event.date, event.end_date)}`.trim()}</span>
                 </button>
