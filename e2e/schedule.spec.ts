@@ -278,6 +278,36 @@ test('새 일정: 일정 날짜가 맛집 휴무 요일이면 그 맛집은 고�
   await expect(dialog.getByRole('button', { name: '장소 빼기' })).toBeFocused();
 });
 
+test('폐점: 이미 잡힌 일정에 폐점 배지를 띄우고 수정은 되며, 새 일정에는 폐점한 장소를 고를 수 없다', async ({ page }, testInfo) => {
+  const base = seed();
+  base.places = base.places!.map((item) => (item.id === 'p1' ? { ...item, closed: true } : item)); // 거문도 방파제(낚시)가 폐점
+  const db = await fakeBackend(page, base);
+  await page.goto('./schedule?date=2026-11-07');
+  const event = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: '새벽 출조' }) });
+  await expect(event.getByText('폐점', { exact: true })).toBeVisible();
+  await expectAccessible(page);
+
+  // 이미 그 장소로 잡힌 일정은 안내만 하고 저장을 막지 않습니다.
+  await event.getByRole('button', { name: '새벽 출조 일정 수정' }).click();
+  const edit = page.getByRole('dialog', { name: '일정 수정' });
+  await expect(edit.getByRole('status').filter({ hasText: '폐점한 장소입니다.' })).toBeVisible();
+  await edit.getByLabel('메모').fill('마지막 출조');
+  await edit.getByRole('button', { name: '저장' }).click();
+  await expect(edit).toBeHidden();
+  expect(db.events!.find((item) => item.id === 'e1')).toMatchObject({ memo: '마지막 출조', place_id: 'p1' });
+
+  // 새 일정에서는 날짜와 상관없이 고를 수 없습니다.
+  if (testInfo.project.name !== 'desktop') await page.getByRole('button', { name: /^7 일 \(토\)/ }).click();
+  await page.getByRole('button', { name: '일정 추가', exact: true }).filter({ visible: true }).click();
+  const dialog = page.getByRole('dialog', { name: '새 일정' });
+  const search = dialog.getByRole('searchbox', { name: '장소 검색' });
+  await search.fill('거문도');
+  await search.press('Enter');
+  const saved = dialog.getByRole('button', { name: /거문도 방파제.*저장한 장소/ });
+  await expect(saved).toBeDisabled();
+  await expect(saved).toContainText('폐점한 장소라 이 일정에는 고를 수 없습니다.');
+});
+
 test('장소 찾기: 이미 저장한 맛집과 같은 Kakao 결과는 빼서 저장한 장소로만 고른다(휴무 제한을 피해 가지 못함)', async ({ page }, testInfo) => {
   const base = seed();
   base.places = [...base.places!, { ...place('p9', '바다 횟집', 'restaurant'), latitude: 34.1, longitude: 127.4, closed_days: [3] }];

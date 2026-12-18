@@ -18,9 +18,11 @@ export const formatHours = (place: Pick<Place, 'open_time' | 'close_time' | 'clo
 
 /**
  * 일정 날짜(시작~끝) 가운데 그 장소의 휴무 요일이 있으면 안내 글('11월 12일(수) 휴무')을, 없으면 undefined를 돌려줍니다.
+ * 폐점한 장소는 날짜와 상관없이 '폐점한 장소'입니다.
  * 휴무 요일이 없는 장소(낚시 포인트 등)와 아직 저장하지 않은 장소는 늘 undefined입니다.
  */
-export const closedReason = (place: Partial<Pick<Place, 'closed_days'>>, start: string, end: string) => {
+export const closedReason = (place: Partial<Pick<Place, 'closed_days' | 'closed'>>, start: string, end: string) => {
+  if (place.closed) return '폐점한 장소'; // 휴무 요일보다 먼저 봅니다. 어느 날짜로 바꿔도 고를 수 없습니다.
   const closed = place.closed_days ?? [];
   if (!closed.length || !start) return undefined;
   const last = end && end >= start ? end : start;

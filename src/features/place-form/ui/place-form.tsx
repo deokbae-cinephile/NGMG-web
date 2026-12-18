@@ -17,6 +17,7 @@ type Values = {
   open_time: string;
   close_time: string;
   closed_days: string[];
+  closed: boolean;
 };
 
 type Props = { initial?: Partial<PlaceDraft> & { photo_url?: string }; onDone: () => void };
@@ -37,6 +38,7 @@ export const PlaceForm = ({ initial, onDone }: Props) => {
       open_time: initial?.open_time?.slice(0, 5) ?? '',
       close_time: initial?.close_time?.slice(0, 5) ?? '',
       closed_days: (initial?.closed_days ?? []).map(String),
+      closed: initial?.closed ?? false,
     },
   });
   const kind = useWatch({ control, name: 'kind' }); // 맛집일 때만 영업 정보를 받습니다.
@@ -111,6 +113,14 @@ export const PlaceForm = ({ initial, onDone }: Props) => {
           </fieldset>
         </fieldset>
       )}
+      {/* 폐점은 분류와 상관없이 받습니다(유료 낚시터도 문을 닫을 수 있음). 켜면 새 일정·새 기록에 고를 수 없습니다. */}
+      <div className="flex flex-col gap-1.5">
+        <label className="choice self-start">
+          <input type="checkbox" aria-describedby="place-closed-hint" {...register('closed')} />
+          폐점
+        </label>
+        <p id="place-closed-hint" className="text-sm text-muted">폐점한 장소는 새 일정과 새 기록에 고를 수 없습니다. 지난 기록은 그대로 둡니다.</p>
+      </div>
       {/* 위도·경도는 화면에 보이지 않게 둡니다(사용자 요청). */}
       <input type="hidden" {...register('latitude', { validate: coordinate(90) })} />
       <input type="hidden" {...register('longitude', { validate: coordinate(180) })} />
