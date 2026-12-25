@@ -26,23 +26,43 @@ const kst = (offset = 0) => {
   return { key: date.toISOString().slice(0, 10), day: date.getUTCDay() };
 };
 
-/** 보내고, 없어진 구독(404·410)은 지웁니다. expired는 지운 구독 수입니다. */
+/** 다시 보내기 전에 기다리는 시간(ms). 예약 알림은 하루 한 번이라, 푸시 서비스의 일시 오류 한 번에 그날 알림이 빠지지 않게 합니다. */
+const RETRY_WAITS = [1000, 5000];
+/** 이만큼 지났으면 다시 보내지 않습니다. 함수의 실행 제한(무료 150초)을 넘겨 다음 알림까지 못 보내는 일을 막습니다. */
+const RETRY_BUDGET = 40_000;
+
+/** 한 기기로 보냅니다. 일시 오류(429·5xx·연결 실패)만 다시 보내고, 나머지 오류는 바로 던집니다. */
+const push = async ({ endpoint, p256dh, auth }: Subscription, payload: string) => {
+  const started = Date.now();
+  for (const wait of [...RETRY_WAITS, null]) {
+    try {
+      return await webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, payload, { TTL: 12 * 3600, urgency: 'normal', timeout: 10_000 });
+    } catch (error) {
+      const status = (error as { statusCode?: number }).statusCode;
+      if (wait === null || Date.now() - started > RETRY_BUDGET || (status && status !== 429 && status < 500)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+};
+
+/** 모든 기기로 함께 보내(느린 한 기기가 나머지를 막지 않게), 없어진 구독(404·410)은 지웁니다. expired는 지운 구독 수입니다. */
 const send = async (subscriptions: Subscription[], message: Message) => {
   let sent = 0;
   let expired = 0;
-  for (const { endpoint, p256dh, auth } of subscriptions) {
-    try {
-      await webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, JSON.stringify(message), { TTL: 12 * 3600, urgency: 'normal' });
-      sent += 1;
-    } catch (error) {
-      const status = (error as { statusCode?: number }).statusCode;
-      if (status === 404 || status === 410) {
-        await sql`delete from public.push_subscriptions where endpoint = ${endpoint}`;
-        expired += 1;
+  await Promise.all(
+    subscriptions.map(async (subscription) => {
+      try {
+        await push(subscription, JSON.stringify(message));
+        sent += 1;
+      } catch (error) {
+        const status = (error as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) {
+          await sql`delete from public.push_subscriptions where endpoint = ${subscription.endpoint}`;
+          expired += 1;
+        } else console.error('push failed', status, (error as Error).message);
       }
-      else console.error('push failed', status, (error as Error).message);
-    }
-  }
+    }),
+  );
   return { sent, expired };
 };
 
