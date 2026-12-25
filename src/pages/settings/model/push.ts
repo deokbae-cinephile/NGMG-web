@@ -14,6 +14,14 @@ const registration = async () => {
   return navigator.serviceWorker.ready;
 };
 
+/** 지금 서버 키로 만든 구독인지. 키를 읽을 수 없는 브라우저면 그대로 씁니다. */
+const madeWith = (subscription: PushSubscription, key: Uint8Array) => {
+  const current = subscription.options.applicationServerKey;
+  if (!current) return true;
+  const bytes = new Uint8Array(current);
+  return bytes.length === key.length && bytes.every((byte, index) => byte === key[index]);
+};
+
 /** 이 기기의 지금 구독. 서비스 워커가 아직 없으면 구독도 없습니다. */
 export const currentSubscription = async () => {
   if (!pushSupported()) return null;
@@ -29,8 +37,14 @@ export const enablePush = async (): Promise<{ tested: boolean }> => {
   const { publicKey } = (await keyResponse.json().catch(() => ({}))) as { publicKey?: string };
   if (!keyResponse.ok || !publicKey) throw new Error('알림 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
   const reg = await registration();
-  const existing = await reg.pushManager.getSubscription();
-  const subscription = existing ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) }));
+  const key = keyBytes(publicKey);
+  let existing = await reg.pushManager.getSubscription();
+  // 서버 키가 바뀌면 옛 구독으로는 푸시가 거절되므로 버리고 새로 만듭니다.
+  if (existing && !madeWith(existing, key)) {
+    await existing.unsubscribe();
+    existing = null;
+  }
+  const subscription = existing ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
   const { endpoint, keys } = subscription.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
   const { error } = await supabase.from('push_subscriptions').upsert({ endpoint, p256dh: keys.p256dh, auth: keys.auth });
   if (error) {
