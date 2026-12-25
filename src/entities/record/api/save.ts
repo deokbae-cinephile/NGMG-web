@@ -186,7 +186,7 @@ export const useRecordOutbox = () => {
         tried += 1; // 중간에 실패해도 기록은 이미 서버에 바뀌었을 수 있습니다.
         try {
           await saveRecord({ ...item.payload, force: true });
-          await outboxRemove(item.id);
+          await outboxRemove(item);
         } catch {
           failed += 1;
         }

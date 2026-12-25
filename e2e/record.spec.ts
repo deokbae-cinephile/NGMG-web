@@ -383,6 +383,42 @@ test('기록: 오프라인에서 저장하면 대기열에 두었다가 연결�
   expect(db.records!.at(-1)!.memo).toBe('바다에서 쓴 기록');
 });
 
+test('기록: 대기 중인 저장을 올리는 사이 다시 고친 내용을 잃지 않는다', async ({ page, context }) => {
+  const db = await fakeBackend(page, seed());
+  // 첫 번째 올리기의 응답을 붙잡아 둡니다.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let saves = 0;
+  await page.route('**/rest/v1/rpc/save_record*', async (route) => {
+    saves += 1;
+    if (saves === 1) await held;
+    await route.fallback();
+  });
+  await openRecords(page);
+  // 수정 창의 코드는 열 때 받으므로 창을 먼저 연 뒤 연결을 끊습니다.
+  const saveOffline = async (memo: string) => {
+    await page.getByRole('button', { name: /2026년 10월 30일 .* 기록 수정/ }).click();
+    const dialog = page.getByRole('dialog', { name: '기록 수정' });
+    await dialog.getByLabel('메모').fill(memo);
+    await context.setOffline(true);
+    await dialog.getByRole('button', { name: '저장' }).click();
+    await expect(dialog).toBeHidden();
+  };
+  const waiting = page.getByRole('button', { name: '저장 대기 1건' });
+
+  await saveOffline('먼저 쓴 내용');
+  await expect(waiting).toBeVisible();
+  await context.setOffline(false);
+  await expect.poll(() => saves).toBe(1);
+  // 올리는 도중 연결이 다시 끊겨, 같은 기록을 고쳐 대기열에 넣습니다.
+  await saveOffline('나중에 고친 내용');
+  release();
+  await expect.poll(() => db.records!.some((record) => record.memo === '먼저 쓴 내용')).toBe(true);
+  await context.setOffline(false);
+  await expect.poll(() => db.records!.some((record) => record.memo === '나중에 고친 내용')).toBe(true);
+  await expect(waiting).toBeHidden();
+});
+
 test('기록: 저장을 빠르게 두 번 눌러도 한 번만 저장하고 가짜 충돌 안내가 뜨지 않는다', async ({ page }) => {
   const base = seed();
   base.records![0] = { ...base.records![0]!, updated_at: '2026-11-01T00:00:00+00:00' };

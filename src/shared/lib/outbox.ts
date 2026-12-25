@@ -62,7 +62,17 @@ export const outboxCount = async () => {
   return run('readonly', (store) => store.count());
 };
 
-export const outboxRemove = async (id: string) => {
-  await run('readwrite', (store) => store.delete(id));
+/**
+ * 다 올린 항목을 지웁니다. 올리는 사이 같은 기록을 다시 저장해 내용이 바뀌었으면(createdAt이 다름) 남겨 두고 다음에 올립니다.
+ * 확인과 지우기를 한 트랜잭션에서 해, 그 사이에 새 내용이 끼어들지 않습니다.
+ */
+export const outboxRemove = async ({ id, createdAt }: Pick<OutboxItem, 'id' | 'createdAt'>) => {
+  await run('readwrite', (store) => {
+    const request = store.get(id) as IDBRequest<OutboxItem | undefined>;
+    request.onsuccess = () => {
+      if (request.result?.createdAt === createdAt) store.delete(id);
+    };
+    return request;
+  });
   changed();
 };
