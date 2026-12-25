@@ -222,7 +222,16 @@ export const useRecordOutbox = () => {
     };
   }, [flush]);
 
-  return { items, error, flush };
+  /** 대기 중인 저장을 올리지 않고 버립니다. 이미 서버에 있는 기록은 그대로 남습니다. */
+  const discard = useCallback(async (item: OutboxItem<RecordInput>) => {
+    try {
+      await outboxRemove(item);
+    } catch {
+      setError('저장 대기 중인 기록을 지우지 못했습니다. 다시 눌러 주세요.');
+    }
+  }, []);
+
+  return { items, error, flush, discard };
 };
 
 const deleteRecord = async (record: PlaceRecord) => {

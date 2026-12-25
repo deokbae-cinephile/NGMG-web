@@ -419,6 +419,29 @@ test('기록: 대기 중인 저장을 올리는 사이 다시 고친 내용을 �
   await expect(waiting).toBeHidden();
 });
 
+test('기록: 올라가지 않는 저장 대기 항목을 확인하고 지운다', async ({ page, context }) => {
+  const db = await fakeBackend(page, seed());
+  await page.route('**/rest/v1/rpc/save_record*', (route) => route.fulfill({ status: 409, json: { message: 'violates foreign key constraint' } }));
+  await page.goto('./place?id=p1');
+  await page.getByRole('button', { name: '기록 추가' }).click();
+  const dialog = page.getByRole('dialog', { name: '새 기록' });
+  await dialog.getByLabel('메모').fill('올라가지 않는 기록');
+  await context.setOffline(true);
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog).toBeHidden();
+  await context.setOffline(false);
+  await page.getByRole('button', { name: '저장 대기 1건' }).click();
+  await expect(page.getByText('저장 대기 중인 기록 1건을 올리지 못했습니다.')).toBeVisible();
+  const remove = page.getByRole('button', { name: /저장 대기 지우기$/ });
+  // 기기에만 있는 내용이라 지우기 전에 묻습니다(수락은 위의 공통 설정이 합니다).
+  const messages: string[] = [];
+  page.on('dialog', (confirm) => messages.push(confirm.message()));
+  await remove.click();
+  expect(messages[0]).toContain('되돌릴 수 없습니다');
+  await expect(page.getByRole('button', { name: '저장 대기 1건' })).toBeHidden();
+  expect(db.records).toHaveLength(25);
+});
+
 test('기록: 저장을 빠르게 두 번 눌러도 한 번만 저장하고 가짜 충돌 안내가 뜨지 않는다', async ({ page }) => {
   const base = seed();
   base.records![0] = { ...base.records![0]!, updated_at: '2026-11-01T00:00:00+00:00' };
