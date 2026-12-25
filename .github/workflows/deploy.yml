@@ -21,7 +21,8 @@ concurrency:
 jobs:
   deploy:
     # CI가 실패했거나 PR에서 돈 CI(포크 포함)의 완료에는 배포하지 않습니다.
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    # main이 아닌 브랜치를 골라 직접 실행해도 병합하지 않은 코드가 운영에 올라가지 않게 합니다.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     env:
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
@@ -33,7 +34,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # CI가 검사한 바로 그 커밋을 배포합니다(직접 실행하면 고른 브랜치의 최신 커밋).
+      # CI가 검사한 바로 그 커밋을 배포합니다(직접 실행하면 main의 최신 커밋).
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
