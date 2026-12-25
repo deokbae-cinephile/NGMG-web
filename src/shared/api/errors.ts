@@ -8,13 +8,19 @@ const sent = new Set<string>();
 /** 어디서 잡았는지: 화면 오류(ErrorBoundary), 전역 오류, 처리하지 않은 약속 실패 */
 type Source = 'boundary' | 'window' | 'promise';
 
-/** 오류 글에서 개인정보가 될 수 있는 부분을 가립니다: 주소의 쿼리(검색어·서명 토큰), 로그인 토큰, 이메일, 읽지 못한 응답 본문 */
+/** 이보다 긴 글은 가리는 데 시간이 걸려 화면이 멈출 수 있습니다. 잘라서 쓰면 가릴 부분이 반쯤 남을 수 있어 통째로 뺍니다. */
+const MAX_REDACT = 8000;
+
+/** 오류 글에서 개인정보가 될 수 있는 부분을 가립니다: 읽지 못한 응답 본문, 주소의 쿼리(검색어·서명 토큰), 로그인 토큰, 이메일 */
 export const redact = (text: string) =>
-  text
-    .replace(/(https?:\/\/[^\s?#)]+)[?#][^\s)]*/g, '$1')
-    .replace(/\beyJ[\w-]+(\.[\w-]+)*/g, '[토큰]')
-    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[이메일]')
-    .replace(/,?\s*(\.\.\.)?"[^]*"(\.\.\.)? is not valid JSON/g, ' (응답 본문 가림) is not valid JSON');
+  text.length > MAX_REDACT
+    ? `(${text.length}자라 남기지 않음)`
+    : text
+        // 본문 속 주소를 먼저 고치면 따옴표 짝이 깨지므로 본문부터 가립니다.
+        .replace(/,?\s*(\.\.\.)?"[^]*"(\.\.\.)? is not valid JSON/g, ' (응답 본문 가림) is not valid JSON')
+        .replace(/(https?:\/\/[^\s?#)]+)[?#][^\s]*/g, '$1')
+        .replace(/\beyJ[\w-]+(\.[\w-]+)*/g, '[토큰]')
+        .replace(/[\w.+-]{1,64}@[\w-]+(\.[\w-]+)+/g, '[이메일]');
 
 /** 어느 화면인지: 경로와 쿼리의 이름만 남기고 값(검색어 등)은 뺍니다. */
 const currentPage = () => {

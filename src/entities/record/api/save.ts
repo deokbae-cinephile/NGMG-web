@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { removePhotos, supabase, uploadPhoto } from '@/shared/api';
 import type { AnglerRatings, FishCatch, MenuItem, PlaceRecord, RecordDetails, RecordGearSet, RecordPhoto } from '../model';
-import { forEachLimit, OUTBOX_EVENT, outboxCount, outboxList, outboxPut, outboxRemove, photoFileKey, type OutboxItem } from '@/shared/lib';
+import { forEachLimit, OUTBOX_EVENT, outboxCount, outboxHas, outboxList, outboxPut, outboxRemove, photoFileKey, type OutboxItem } from '@/shared/lib';
 import { SAVE_KEY } from '@/shared/ui';
 import { itemPhotoPaths, ITEM_PHOTO_LIMIT, UPLOAD_LIMIT } from './shared';
 
@@ -163,6 +163,8 @@ export const useSaveRecord = () => {
 };
 
 let flushing = false;
+/** 지금 올리는 중인 항목의 id. 이미 보내기 시작한 것은 지울 수 없습니다. */
+let sending: string | null = null;
 
 /**
  * 저장 대기 중인 기록. 앱을 열 때, 연결이 돌아올 때, 화면으로 돌아올 때 올립니다.
@@ -183,6 +185,9 @@ export const useRecordOutbox = () => {
       // 1분마다·화면에 돌아올 때마다 확인하므로, 비어 있으면 개수만 세고 끝냅니다(목록은 사진 파일까지 읽음).
       if (!(await outboxCount())) return;
       for (const item of await outboxList<RecordInput>(OUTBOX_KIND)) {
+        sending = item.id;
+        // 목록을 읽은 뒤 지우거나 다시 저장한 항목은 올리지 않습니다.
+        if (!(await outboxHas(item).catch(() => true))) continue;
         tried += 1; // 중간에 실패해도 기록은 이미 서버에 바뀌었을 수 있습니다.
         try {
           await saveRecord({ ...item.payload, force: true });
@@ -196,6 +201,7 @@ export const useRecordOutbox = () => {
     } finally {
       setError(failed ? `저장 대기 중인 기록 ${failed}건을 올리지 못했습니다. 잠시 뒤 다시 시도합니다.` : '');
       flushing = false;
+      sending = null;
       // 올리기를 시도한 기록이 있을 때만 목록을 다시 받습니다. (대기열이 비어도 1분마다·화면에 돌아올 때마다 확인하므로, 늘 다시 받으면 모든 기록 조회가 반복됩니다)
       if (tried) void client.invalidateQueries({ queryKey: ['records'] });
     }
@@ -224,8 +230,10 @@ export const useRecordOutbox = () => {
 
   /** 대기 중인 저장을 올리지 않고 버립니다. 이미 서버에 있는 기록은 그대로 남습니다. */
   const discard = useCallback(async (item: OutboxItem<RecordInput>) => {
+    if (sending === item.id) return setError('지금 올리는 중이라 지울 수 없습니다. 잠시 뒤 다시 눌러 주세요.');
     try {
       await outboxRemove(item);
+      setError(''); // 남은 건수가 달라져 앞의 실패 안내는 맞지 않습니다. 다음에 올릴 때 다시 알립니다.
     } catch {
       setError('저장 대기 중인 기록을 지우지 못했습니다. 다시 눌러 주세요.');
     }
