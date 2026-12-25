@@ -10,6 +10,8 @@ export {
   useSaveRecord,
   useReorderRecords,
   useRecordOutbox,
+  usePendingSave,
+  recordPhotoPath,
   RecordConflictError,
   useStatYears,
   useYearStats,

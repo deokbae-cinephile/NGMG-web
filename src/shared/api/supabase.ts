@@ -12,9 +12,28 @@ if (!url || !key) throw new Error('.env에 VITE_SUPABASE_URL과 VITE_SUPABASE_AN
  */
 const auth = createAuth({ url, key, storageKey: `sb-${new URL(url).hostname.split('.')[0]}-auth-token` });
 
+/** 서버의 답을 받지 못했습니다(끊김·시간 초과·일시 장애). 내용이 거절된 것이 아니므로 나중에 그대로 다시 보내면 됩니다. */
+export class UnreachableError extends Error {}
+
+/** 0은 요청이 나가지 못했거나 시간이 넘은 것, 401은 신호가 약해 로그인 토큰을 새로 받지 못한 것입니다. */
+const UNREACHABLE = new Set([0, 401, 408, 429, 502, 503, 504, 520, 521, 522, 523, 524]);
+export const isUnreachable = (status: number) => UNREACHABLE.has(status);
+
+/** 신호가 끊기면(시간 초과 등) 약속이 끝나지 않아도 기다리기를 그만둡니다. */
+const untilAborted = <T>(promise: Promise<T>, signal?: AbortSignal | null) => {
+  if (!signal) return promise;
+  return new Promise<T>((resolve, reject) => {
+    const stop = () => reject(new UnreachableError('시간이 넘었습니다.'));
+    if (signal.aborted) return stop();
+    signal.addEventListener('abort', stop, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
+  });
+};
+
 /** 요청마다 로그인 토큰(없으면 공개 키)을 붙입니다. */
 const authedFetch: typeof fetch = async (input, init) => {
-  const { data } = await auth.getSession();
+  // 토큰 갱신은 중간에 끊지 않고 기다리기만 그만둡니다(끊으면 새로 받은 토큰을 잃습니다).
+  const { data } = await untilAborted(auth.getSession(), init?.signal);
   const headers = new Headers(init?.headers);
   if (!headers.has('apikey')) headers.set('apikey', key);
   if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${data.session?.access_token ?? key}`);
@@ -33,9 +52,10 @@ const storageCall = async <T>(path: string, init: RequestInit): Promise<StorageR
     const body = (await response.json().catch(() => null)) as { message?: string; error?: string } | T | null;
     if (response.ok) return { data: body as T, error: null };
     const errBody = body as { message?: string; error?: string } | null;
-    return { data: null, error: new Error(errBody?.message ?? errBody?.error ?? `사진 저장소 요청 실패 (${response.status})`) };
+    const message = errBody?.message ?? errBody?.error ?? `사진 저장소 요청 실패 (${response.status})`;
+    return { data: null, error: isUnreachable(response.status) ? new UnreachableError(message) : new Error(message) };
   } catch (error) {
-    return { data: null, error: error instanceof Error ? error : new Error(String(error)) };
+    return { data: null, error: new UnreachableError(error instanceof Error ? error.message : String(error)) };
   }
 };
 
@@ -55,13 +75,14 @@ const bucket = (id: string) => ({
     // 서버는 Storage 주소 뒤에 붙일 상대 경로를 줍니다.
     return { ...result, data: result.data?.map((item) => ({ ...item, signedUrl: item.signedURL ? `${url}/storage/v1${item.signedURL}` : null })) ?? null };
   },
-  upload: (path: string, file: Blob, { upsert = false, contentType }: { upsert?: boolean; contentType?: string } = {}) =>
+  upload: (path: string, file: Blob, { upsert = false, contentType, signal }: { upsert?: boolean; contentType?: string; signal?: AbortSignal } = {}) =>
     storageCall<{ Key: string }>(`/object/${id}/${path}`, {
       method: 'POST',
       headers: { 'Content-Type': contentType ?? (file.type || 'application/octet-stream'), 'cache-control': 'max-age=3600', 'x-upsert': String(upsert) },
       body: file,
+      signal,
     }),
-  remove: (paths: string[]) => storageCall<unknown[]>(`/object/${id}`, { method: 'DELETE', headers: JSON_HEADERS, body: JSON.stringify({ prefixes: paths }) }),
+  remove: (paths: string[], signal?: AbortSignal) => storageCall<unknown[]>(`/object/${id}`, { method: 'DELETE', headers: JSON_HEADERS, body: JSON.stringify({ prefixes: paths }), signal }),
 });
 
 export const supabase = {

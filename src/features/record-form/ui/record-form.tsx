@@ -1,9 +1,10 @@
 import { type ChangeEvent, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { ANGLERS, averageRating, combinedRating, formatMenu, isPartialRating, MAX_PHOTOS, ratersOf, RECORD_FIELDS, RecordConflictError, useDeleteRecord, useSaveRecord, WEATHER_STATES, type RecordInput, type PlaceRecord, type RecordDetails, type RecordPhoto } from '@/entities/record';
+import { ANGLERS, averageRating, combinedRating, formatMenu, isPartialRating, MAX_PHOTOS, ratersOf, RECORD_FIELDS, RecordConflictError, useDeleteRecord, usePendingSave, useSaveRecord, WEATHER_STATES, type RecordInput, type PlaceRecord, type RecordDetails, type RecordPhoto } from '@/entities/record';
 import type { Place } from '@/shared/api';
 import { fileKey, formatDate, toDateKey, useSubmitLock } from '@/shared/lib';
 import { ErrorText, Field, IconButton, RemovablePhoto, TextareaField } from '@/shared/ui';
+import { pendingPhotos, removedItems, triedPhotos, withPending } from '../model/pending';
 import { AnglerRatingFields, toDraft, toRatings, type RatingDraft } from './angler-rating-fields';
 import { fishError, FishFieldset, type FishDraft } from './fish-fieldset';
 import { menuRowError, MenuFieldset, newMenuRow, type MenuRow } from './menu-fieldset';
@@ -39,8 +40,16 @@ const restaurantRating = (rows: MenuRow[], raters: readonly string[]) => {
 /** 다녀온 사람: 함께(null) 또는 한 사람만 */
 const VISITORS = [{ value: null, label: '함께' }, ...ANGLERS.map((angler) => ({ value: angler, label: `${angler} 혼자` }))];
 
-export const RecordForm = ({ place, record, date, endDate, eventId, onDone }: Props) => {
+/** 이 기록이 저장 대기 중이면 그 내용으로 폼을 엽니다. 기기에서 읽는 아주 짧은 동안만 비어 있습니다. */
+export const RecordForm = (props: Props) => {
+  const pending = usePendingSave(props.record?.id);
+  return pending === undefined ? null : <RecordFields {...props} pending={pending} />;
+};
+
+const RecordFields = ({ place, record: saved, date, endDate, eventId, onDone, pending }: Props & { pending: RecordInput | null }) => {
   const kind = place.kind;
+  // saved는 서버에서 읽은 기록, record는 여기에 아직 올리지 않은 내용을 덮은 것입니다.
+  const [record] = useState(() => (saved && pending ? withPending(saved, pending) : saved));
   const { register, handleSubmit, setValue, getValues, formState: { errors } } = useForm<Values>({
     defaultValues: {
       visited_on: record?.visited_on ?? date ?? toDateKey(new Date()),
@@ -50,10 +59,10 @@ export const RecordForm = ({ place, record, date, endDate, eventId, onDone }: Pr
     },
   });
   const [id] = useState(() => record?.id ?? crypto.randomUUID());
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>(() => pending?.files ?? []);
   const [removed, setRemoved] = useState<RecordPhoto[]>([]);
   const [fish, setFish] = useState<FishDraft[]>(() =>
-    (record?.fish ?? []).map((item) => ({
+    (record?.fish ?? []).map((item, index) => ({
       id: item.id,
       angler: item.angler,
       species: item.species,
@@ -65,10 +74,13 @@ export const RecordForm = ({ place, record, date, endDate, eventId, onDone }: Pr
         ...(item.extra_photos ?? []).map((photo) => ({ path: photo.path, url: photo.thumb ?? photo.url })),
       ],
       files: [],
+      ...(saved && pending?.fish[index] ? pendingPhotos(saved, pending.fish[index]) : {}),
     })),
   );
   const [checkedFish, setCheckedFish] = useState(false);
-  const [menu, setMenu] = useState<MenuRow[]>(() => (record?.menu_items.length ? record.menu_items.map(newMenuRow) : [newMenuRow()]));
+  const [menu, setMenu] = useState<MenuRow[]>(() => (record?.menu_items.length
+      ? record.menu_items.map((item, index) => ({ ...newMenuRow(item), ...(saved && pending?.menuItems[index] ? pendingPhotos(saved, pending.menuItems[index]) : {}) }))
+      : [newMenuRow()]));
   const [checkedMenu, setCheckedMenu] = useState(false);
   // 조사별 평점이 생기기 전에 남긴 평점입니다. 조사별 평점을 주면 그쪽을 씁니다.
   const [legacyRating] = useState(() =>
@@ -107,6 +119,8 @@ export const RecordForm = ({ place, record, date, endDate, eventId, onDone }: Pr
     const input: RecordInput = {
         id,
         base_updated_at: record?.updated_at ?? null,
+        // 대기 중이던 내용은 그 사이 다른 사람이 고쳤어도 덮어씁니다. 이어서 고친 것도 같습니다.
+        ...(pending ? { force: true, triedPhotos: triedPhotos(pending) } : {}),
         label: `${place.name} ${formatDate(values.visited_on)}`,
         place_id: place.id,
         event_id: record?.event_id ?? eventId ?? null,
@@ -124,7 +138,7 @@ export const RecordForm = ({ place, record, date, endDate, eventId, onDone }: Pr
         ...(Object.fromEntries(TEXT_FIELDS.map((name) => [name, used.has(name) ? values[name].trim() : (record?.[name] ?? '')])) as TextValues),
         ...(kind === 'restaurant' ? { menu: formatMenu(menu) } : {}),
         files,
-        removedPhotos: removed,
+        removedPhotos: [...(pending?.removedPhotos ?? []), ...removed],
         nextPosition: Math.max(-1, ...kept.map((photo) => photo.position)) + 1,
         fish: keptFish.map((item, position) => ({
           id: item.id,
@@ -137,7 +151,7 @@ export const RecordForm = ({ place, record, date, endDate, eventId, onDone }: Pr
           keptPhotos: item.photos.map((photo) => photo.path),
           files: item.files,
         })),
-        removedFish: (record?.fish ?? []).filter((item) => !keptFish.some((next) => next.id === item.id)),
+        removedFish: removedItems(keptFish, saved?.fish, pending?.removedFish, pending?.fish),
         menuItems: keptMenu.map((row, position) => ({
           id: row.id,
           name: row.name.trim(),
@@ -150,7 +164,7 @@ export const RecordForm = ({ place, record, date, endDate, eventId, onDone }: Pr
           keptPhotos: row.photos.map((photo) => photo.path),
           files: row.files,
         })),
-        removedMenu: (record?.menu_items ?? []).filter((item) => !keptMenu.some((next) => next.id === item.id)),
+        removedMenu: removedItems(keptMenu, saved?.menu_items, pending?.removedMenu, pending?.menuItems),
     };
     save.mutate(input, {
       onSuccess: onDone, // 성공하면 폼이 닫히므로 잠금을 풀지 않습니다.
@@ -168,11 +182,12 @@ export const RecordForm = ({ place, record, date, endDate, eventId, onDone }: Pr
   });
 
   const onDelete = () => {
-    if (record && window.confirm('기록과 사진을 삭제할까요?')) remove.mutate(record, { onSuccess: onDone });
+    if (saved && window.confirm('기록과 사진을 삭제할까요?')) remove.mutate(saved, { onSuccess: onDone });
   };
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
+      {pending && <p className="text-sm text-muted">아직 올리지 않은 저장 대기 내용을 이어서 고칩니다.</p>}
       {/* 맛집은 종료 날짜를 숨깁니다(사용자 요청). 날짜 칸 하나만 반 너비로 둡니다. */}
       <div className="grid grid-cols-2 gap-3">
         <Field

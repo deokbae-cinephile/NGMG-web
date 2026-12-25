@@ -176,6 +176,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.pathname.includes('/rest/v1/')) {
+    // 저장 직전의 수정 시각 확인(entities/record의 saveRecord)은 지금 값이어야 합니다. 저장해 둔 옛 값을 주면 가짜 충돌 안내가 뜹니다.
+    if (url.searchParams.get('select') === 'updated_at') return;
     // 다른 계정의 응답을 받지 않도록 요청 토큰의 사용자 id를 키에 넣습니다. 늦게 온 응답도 그 요청의 계정 자리에만 저장됩니다.
     // Cache API는 주소의 # 뒤를 무시하므로 쿼리 값으로 붙입니다.
     const key = new URL(request.url);
