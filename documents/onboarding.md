@@ -65,7 +65,7 @@ Supabase DB ──PostgREST──> postgrest-js(src/shared/api/supabase.ts) ─�
 **오프라인 대기열**
 
 ```
-오프라인에서 저장 ──IndexedDB 대기열(outbox.ts)──> 연결되면 useRecordOutbox가 다시 올림
+오프라인·약한 신호에서 저장 ──IndexedDB 대기열(outbox.ts)──> 연결되면 useRecordOutbox가 다시 올림
 ```
 
 ## 4. 화면 구성

@@ -30,23 +30,24 @@ supabase.auth.onAuthStateChange((_event, session) => {
 /** 썸네일 없이 원본으로 대신한 주소를 다시 쓰는 시간 */
 const FALLBACK_REUSE = 600_000;
 
-/** 사진을 줄여 올리고 썸네일도 함께 올립니다. 썸네일을 못 올려도 원본을 쓰므로 실패로 보지 않습니다. */
-export const uploadPhoto = async (path: string, file: File) => {
+/** 사진을 줄여 올리고 썸네일도 함께 올립니다. limit(ms)을 넘기면 그만둡니다. 썸네일을 못 올려도 원본을 쓰므로 실패로 보지 않습니다. */
+export const uploadPhoto = async (path: string, file: File, limit?: number) => {
   const { full, thumb } = await compressImageWithThumb(file, THUMB_SIZE);
   const bucket = supabase.storage.from(PHOTO_BUCKET);
+  const signal = limit ? AbortSignal.timeout(limit) : undefined; // 사진을 줄이는 시간은 넣지 않습니다.
   // 원본과 썸네일을 함께 올립니다. 원본이 실패하면 같은 경로로 다시 올리므로 남은 썸네일은 덮어씁니다.
   const [result] = await Promise.all([
-    bucket.upload(path, full, { upsert: true, contentType: 'image/jpeg' }),
-    bucket.upload(thumbPath(path), thumb, { upsert: true, contentType: 'image/jpeg' }),
+    bucket.upload(path, full, { upsert: true, contentType: 'image/jpeg', signal }),
+    bucket.upload(thumbPath(path), thumb, { upsert: true, contentType: 'image/jpeg', signal }),
   ]);
   return result;
 };
 
-/** 사진과 썸네일을 함께 지웁니다. 없는 파일은 서버가 건너뜁니다. */
+/** 사진과 썸네일을 함께 지웁니다. 없는 파일은 서버가 건너뜁니다. 저장이 끝난 뒤의 정리라 10초까지만 기다립니다. */
 export const removePhotos = async (paths: (string | null | undefined)[]) => {
   const list = paths.filter((path): path is string => Boolean(path));
   list.forEach((path) => signedCache.delete(path));
-  if (list.length) await supabase.storage.from(PHOTO_BUCKET).remove(list.flatMap((path) => [path, thumbPath(path)]));
+  if (list.length) await supabase.storage.from(PHOTO_BUCKET).remove(list.flatMap((path) => [path, thumbPath(path)]), AbortSignal.timeout(10_000));
 };
 
 /**

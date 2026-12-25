@@ -4,6 +4,9 @@ import { acceptDialogs, expectAccessible, expectFits, fakeBackend, openRecords, 
 
 acceptDialogs();
 
+/** 8×8 사진 */
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGNwaDiAFTEMLQkAYvNgAXSglMMAAAAASUVORK5CYII=', 'base64');
+
 test('기록: 사진과 함께 저장한다', async ({ page }) => {
   const db = await fakeBackend(page, seed());
   await page.goto('./place?id=p1');
@@ -417,6 +420,119 @@ test('기록: 대기 중인 저장을 올리는 사이 다시 고친 내용을 �
   await context.setOffline(false);
   await expect.poll(() => db.records!.some((record) => record.memo === '나중에 고친 내용')).toBe(true);
   await expect(waiting).toBeHidden();
+});
+
+test('기록: 온라인으로 보여도 답이 없으면 저장 창을 붙잡지 않고 대기열에 둔다', async ({ page }) => {
+  const db = await fakeBackend(page, seed());
+  // 신호가 약해 저장 전 확인에 답이 오지 않는 상황입니다. navigator.onLine은 계속 true입니다.
+  let weak = true;
+  await page.route(/\/rest\/v1\/records\?select=updated_at/, async (route) => {
+    if (!weak) await route.fallback();
+  });
+  await page.route('**/rest/v1/rpc/save_record*', (route) => (weak ? route.abort() : route.fallback()));
+  await page.goto('./place?id=p1');
+  await page.getByRole('button', { name: '기록 추가' }).click();
+  const dialog = page.getByRole('dialog', { name: '새 기록' });
+  await dialog.getByLabel('메모').fill('신호가 약한 갯바위');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog).toBeHidden({ timeout: 15_000 }); // 10초까지 기다립니다.
+  const waiting = page.getByRole('button', { name: '저장 대기 1건' });
+  await waiting.click();
+  await page.getByRole('button', { name: '지금 올리기' }).click();
+  await expect(page.getByText('신호가 약해 아직 올리지 못했습니다.')).toBeVisible();
+  expect(db.records).toHaveLength(25);
+  weak = false;
+  await page.getByRole('button', { name: '지금 올리기' }).click();
+  await expect(waiting).toBeHidden();
+  expect(db.records!.at(-1)!.memo).toBe('신호가 약한 갯바위');
+});
+
+test('기록: 저장 대기 중인 기록을 다시 고치면 앞서 고친 내용에 이어서 고친다', async ({ page, context }) => {
+  const db = await fakeBackend(page, seed());
+  await openRecords(page);
+  const dialog = page.getByRole('dialog', { name: '기록 수정' });
+  const edit = async () => {
+    await page.getByRole('button', { name: /2026년 10월 30일 .* 기록 수정/ }).click();
+    await expect(dialog.getByLabel('메모')).toBeVisible();
+  };
+  await edit();
+  await dialog.getByLabel('메모').fill('첫 번째로 고친 메모');
+  await dialog.getByLabel('사진 추가').setInputFiles({ name: 'sea.png', mimeType: 'image/png', buffer: PNG });
+  await dialog.getByRole('button', { name: '올린 사진 1 삭제' }).click();
+  await context.setOffline(true);
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog).toBeHidden();
+
+  await edit();
+  await expect(dialog.getByText('저장 대기 내용을 이어서 고칩니다.')).toBeVisible();
+  await expect(dialog.getByLabel('메모')).toHaveValue('첫 번째로 고친 메모');
+  await expect(dialog.getByRole('img', { name: '올릴 사진 1 미리보기' })).toBeVisible();
+  await expect(dialog.getByRole('img', { name: '올린 사진 1' })).toBeHidden();
+  await expectAccessible(page);
+  await dialog.getByLabel('날씨').selectOption('비');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog).toBeHidden();
+  await context.setOffline(false);
+  await expect(page.getByRole('button', { name: '저장 대기 1건' })).toBeHidden();
+  expect(db.records!.find((row) => row.id === 'r00')).toMatchObject({ memo: '첫 번째로 고친 메모', weather: '비' });
+  const photos = db.record_photos!.filter((row) => row.record_id === 'r00');
+  expect(photos).toHaveLength(1);
+  expect(photos[0]!.id).not.toBe('ph1');
+});
+
+test('기록: 저장은 됐는데 답을 못 받은 뒤 이어서 고쳐도 사진이 겹치거나 뺀 사진이 남지 않는다', async ({ page }) => {
+  const db = await fakeBackend(page, seed());
+  let weak = true;
+  await page.route('**/rest/v1/rpc/save_record*', async (route) => {
+    if (!weak) return route.fallback();
+    // 서버는 저장했지만 답이 오는 길에 끊깁니다.
+    const request = route.request();
+    db.handle('/rest/v1/rpc/save_record', { method: 'POST', url: request.url(), accept: '', body: request.postDataJSON() as unknown });
+    await route.abort();
+  });
+  await openRecords(page);
+  const dialog = page.getByRole('dialog', { name: '기록 수정' });
+  await page.getByRole('button', { name: /2026년 10월 30일 .* 기록 수정/ }).click();
+  await dialog.getByLabel('사진 추가').setInputFiles([
+    { name: 'one.png', mimeType: 'image/png', buffer: PNG },
+    { name: 'two.png', mimeType: 'image/png', buffer: PNG },
+  ]);
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: '저장 대기 1건' })).toBeVisible();
+  expect(db.record_photos!.filter((row) => row.record_id === 'r00')).toHaveLength(3);
+
+  await page.reload(); // 서버에 저장된 새 사진까지 읽어 온 뒤에 고칩니다.
+  await openRecords(page);
+  await page.getByRole('button', { name: /2026년 10월 30일 .* 기록 수정/ }).click();
+  await expect(dialog.getByRole('img', { name: /^올린 사진/ })).toHaveCount(1);
+  await expect(dialog.getByRole('img', { name: /미리보기$/ })).toHaveCount(2);
+  await dialog.getByRole('button', { name: '사진 1 빼기', exact: true }).click();
+  weak = false;
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: '저장 대기 1건' })).toBeHidden();
+  expect(db.record_photos!.filter((row) => row.record_id === 'r00')).toHaveLength(2);
+});
+
+test('기록: 저장 대기 중인 기록을 지우면 나중에 되살아나지 않는다', async ({ page }) => {
+  const db = await fakeBackend(page, seed());
+  let weak = true;
+  await page.route('**/rest/v1/rpc/save_record*', (route) => (weak ? route.abort() : route.fallback()));
+  await openRecords(page);
+  const dialog = page.getByRole('dialog', { name: '기록 수정' });
+  const edit = page.getByRole('button', { name: /2026년 10월 30일 .* 기록 수정/ });
+  await edit.click();
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(page.getByRole('button', { name: '저장 대기 1건' })).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await edit.click();
+  await dialog.getByRole('button', { name: '삭제', exact: true }).click();
+  await expect(page.getByRole('button', { name: '저장 대기 1건' })).toBeHidden();
+  weak = false;
+  await page.reload();
+  await openRecords(page);
+  expect(db.records).toHaveLength(24);
 });
 
 test('기록: 올라가지 않는 저장 대기 항목을 확인하고 지운다', async ({ page, context }) => {
