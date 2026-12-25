@@ -8,6 +8,20 @@ const sent = new Set<string>();
 /** 어디서 잡았는지: 화면 오류(ErrorBoundary), 전역 오류, 처리하지 않은 약속 실패 */
 type Source = 'boundary' | 'window' | 'promise';
 
+/** 오류 글에서 개인정보가 될 수 있는 부분을 가립니다: 주소의 쿼리(검색어·서명 토큰), 로그인 토큰, 이메일, 읽지 못한 응답 본문 */
+export const redact = (text: string) =>
+  text
+    .replace(/(https?:\/\/[^\s?#)]+)[?#][^\s)]*/g, '$1')
+    .replace(/\beyJ[\w-]+(\.[\w-]+)*/g, '[토큰]')
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[이메일]')
+    .replace(/,?\s*(\.\.\.)?"[^]*"(\.\.\.)? is not valid JSON/g, ' (응답 본문 가림) is not valid JSON');
+
+/** 어느 화면인지: 경로와 쿼리의 이름만 남기고 값(검색어 등)은 뺍니다. */
+const currentPage = () => {
+  const names = [...new URLSearchParams(location.search).keys()];
+  return location.pathname + (names.length ? `?${names.join('&')}` : '');
+};
+
 /**
  * 운영에서 난 오류를 DB(client_errors)에 한 줄 남깁니다. 볼 때는 Supabase 대시보드의 표에서 봅니다.
  * 같은 문구는 한 번만, 한 번 연 동안 5건까지만 남깁니다. 로그인 전이거나 남기지 못해도(오프라인 등) 화면에는 영향을 주지 않습니다.
@@ -15,10 +29,10 @@ type Source = 'boundary' | 'window' | 'promise';
  */
 export const reportError = (error: unknown, source: Source) => {
   if (!import.meta.env.PROD) return;
-  const message = (error instanceof Error ? error.message : String(error)).slice(0, 500);
+  const message = redact(error instanceof Error ? error.message : String(error)).slice(0, 500);
   if (!message || sent.has(message) || sent.size >= MAX_PER_VISIT) return;
   sent.add(message);
-  const stack = error instanceof Error ? (error.stack ?? '').slice(0, 4000) : '';
+  const stack = error instanceof Error ? redact(error.stack ?? '').slice(0, 4000) : '';
   void (async () => {
     try {
       const { data } = await supabase.auth.getSession();
@@ -27,7 +41,7 @@ export const reportError = (error: unknown, source: Source) => {
         source,
         message,
         stack,
-        url: (location.pathname + location.search).slice(0, 300),
+        url: currentPage().slice(0, 300),
         app_version: APP_VERSION,
         user_agent: navigator.userAgent.slice(0, 300),
       });

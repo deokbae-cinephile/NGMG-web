@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { redact } from './errors';
+
+describe('redact', () => {
+  it('주소의 쿼리를 지우고 경로와 줄 번호는 남긴다', () => {
+    expect(redact('Failed: https://x.supabase.co/rest/v1/records?memo=ilike.비밀 (status 500)')).toBe('Failed: https://x.supabase.co/rest/v1/records (status 500)');
+    expect(redact('at f (https://ngmg.kr/assets/app-1a2b.js:1:2345)')).toBe('at f (https://ngmg.kr/assets/app-1a2b.js:1:2345)');
+  });
+
+  it('토큰과 이메일을 가린다', () => {
+    expect(redact('Bearer eyJhbGciOi.eyJzdWIiOi.c2ln-_x for angler.kim@example.co.kr')).toBe('Bearer [토큰] for [이메일]');
+  });
+
+  it('읽지 못한 응답 본문을 가린다', () => {
+    let message = '';
+    try {
+      JSON.parse('거문도 비밀 포인트');
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('거문도');
+    expect(redact(message)).not.toContain('거문도');
+  });
+
+  it('보통 오류 글은 그대로 둔다', () => {
+    const text = "Cannot read properties of undefined (reading 'photo_url')";
+    expect(redact(text)).toBe(text);
+  });
+});
