@@ -6,7 +6,7 @@
 
 `.env.example`을 `.env.local`로 복사해 채웁니다. 배포할 때는 같은 이름으로 GitHub 저장소 Secrets에 넣습니다.
 
-배포(`.github/workflows/deploy.yml`)는 `main`의 CI가 성공으로 끝난 뒤에 돌고, Actions 화면에서 직접 실행할 수도 있습니다. Secrets 3개가 모두 있으면 실서버용으로 빌드합니다. 하나도 없으면 실패하며, 저장소 변수 `ALLOW_DEMO_DEPLOY`를 `true`로 둔 저장소(데모용 포크)만 데모로 빌드해 배포합니다.
+배포(`.github/workflows/deploy.yml`)는 `main`의 CI가 성공으로 끝난 뒤에 돌고, Actions 화면에서 직접 실행할 수도 있습니다(`main`만. 다른 브랜치를 고르면 건너뜁니다). Secrets 3개가 모두 있으면 실서버용으로 빌드합니다. 하나도 없으면 실패하며, 저장소 변수 `ALLOW_DEMO_DEPLOY`를 `true`로 둔 저장소(데모용 포크)만 데모로 빌드해 배포합니다.
 
 | 변수                                             | 용도                         |
 | ------------------------------------------------ | ---------------------------- |
@@ -59,7 +59,7 @@ supabase db query --remote "insert into public.members (user_id) select id from 
 출조 전날 오후 6시(내일 일정이 있을 때)와 토요일 오후 6시(함께 다녀왔는데 한 사람만 평점을 준 기록이 있을 때) 알림을 보냅니다. 출조 알림에는 일정마다 챙길 물품 개수를 적고, 누르면 `/schedule?date=<내일>&focus=gear`로 열려 실제 물품이 있는 첫 일정의 챙길 물품 체크리스트로 스크롤하고 초점을 옮깁니다. 설정 화면의 **알림**에서 기기마다 켜고, 켜면 테스트 알림이 바로 옵니다. 아이폰은 홈 화면에 추가한 앱(iOS 16.4 이상)에서만 받을 수 있습니다.
 
 - 구독: `push_subscriptions` 표(멤버만 읽고 씀)
-- 보내기: Edge Function `supabase/functions/notify`(VAPID 웹 푸시). 없어진 구독(404·410)은 지웁니다.
+- 보내기: Edge Function `supabase/functions/notify`(VAPID 웹 푸시). 일시 오류(429·5xx·연결 실패)는 두 번까지 다시 보내고, 없어진 구독(404·410)은 지웁니다.
 - 예약: pg_cron `ngmg-daily-notify`가 매일 UTC 9시(한국 시간 오후 6시)에 Vault의 `notify_url`로 `notify_cron_secret`을 붙여 부릅니다. `notify_url`이 없으면 부르지 않고, `notify_cron_secret`이 없거나 함수의 `CRON_SECRET`과 다르면 함수가 403으로 거절합니다.
 
 새 프로젝트에서는 한 번만 준비합니다. 키와 비밀 값은 저장소에 넣지 않습니다.
@@ -83,7 +83,7 @@ supabase db query --remote "select vault.create_secret('<CRON_SECRET>', 'notify_
 
 ## 오프라인 저장과 동시 수정
 
-- 저장 대기열(`src/shared/lib/outbox.ts`, IndexedDB): 오프라인에서 기록을 저장하면 입력과 사진 파일을 기기에 두고, 앱을 열 때·연결이 돌아올 때·화면으로 돌아올 때·1분마다 올립니다(`useRecordOutbox`). 같은 id와 사진 경로로 덮어쓰므로 일부만 올라간 뒤 다시 올려도 중복되지 않습니다. 오프라인에서 저장한 내용은 그 사이 다른 사람이 고쳤어도 덮어씁니다.
+- 저장 대기열(`src/shared/lib/outbox.ts`, IndexedDB): 오프라인에서 기록을 저장하면 입력과 사진 파일을 기기에 두고, 앱을 열 때·연결이 돌아올 때·화면으로 돌아올 때·1분마다 올립니다(`useRecordOutbox`). 같은 id와 사진 경로로 덮어쓰므로 일부만 올라간 뒤 다시 올려도 중복되지 않습니다. 오프라인에서 저장한 내용은 그 사이 다른 사람이 고쳤어도 덮어씁니다. 올리는 사이 같은 기록을 다시 저장하면 새 내용은 대기열에 남아 다음에 올라갑니다.
 - 기록 저장: 새 사진 파일을 먼저 올린 뒤 DB 함수 `save_record`(`20261214000100_save_record.sql`)를 한 번 불러 기록·사진 줄·물고기·음식을 한 트랜잭션으로 저장하고, 성공한 다음에 빠진 사진 파일을 지웁니다. 중간에 실패하면 DB는 하나도 바뀌지 않습니다.
 - 동시 수정: 기록 폼은 열 때의 `updated_at`을 보내고, `save_record`가 저장과 같은 순간에 DB 값과 비교해 다르면 `record_conflict` 오류를 냅니다. 앱은 이를 `RecordConflictError`로 바꿔 덮어쓸지 묻습니다(사진을 올리기 전에도 한 번 미리 확인합니다).
 
@@ -99,7 +99,7 @@ supabase db query --remote "select vault.create_secret('<CRON_SECRET>', 'notify_
 
 ## 오류 기록
 
-운영에서 난 오류는 DB의 `client_errors` 표에 남깁니다(`src/shared/api/errors.ts`). 화면 오류는 `ErrorBoundary`가, 화면 밖의 오류와 처리하지 않은 약속 실패는 `src/main.tsx`의 전역 처리가 남깁니다. 같은 문구는 한 번만, 한 번 연 동안 5건까지만 남기고, 로그인 전이나 개발 서버에서는 남기지 않습니다. 볼 때는 Supabase 대시보드에서 표를 열거나 `supabase db query --remote "select created_at, source, message, url, app_version from public.client_errors order by created_at desc limit 20"`로 봅니다. 90일이 지난 줄은 매주 지웁니다.
+운영에서 난 오류는 DB의 `client_errors` 표에 남깁니다(`src/shared/api/errors.ts`). 화면 오류는 `ErrorBoundary`가, 화면 밖의 오류와 처리하지 않은 약속 실패는 `src/main.tsx`의 전역 처리가 남깁니다. 같은 문구는 한 번만, 한 번 연 동안 5건까지만 남기고, 로그인 전이나 개발 서버에서는 남기지 않습니다. 남기기 전에 주소의 쿼리 값, 로그인 토큰, 이메일, 읽지 못한 응답 본문을 가립니다(`redact`). 볼 때는 Supabase 대시보드에서 표를 열거나 `supabase db query --remote "select created_at, source, message, url, app_version from public.client_errors order by created_at desc limit 20"`로 봅니다. 90일이 지난 줄은 매주 지웁니다.
 
 ## Kakao 지도 준비
 

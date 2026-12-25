@@ -14,7 +14,7 @@ const joined = (db: Db) => {
   const places = new Map((db.places ?? []).map((place) => [place.id, place]));
   const records = new Map((db.records ?? []).map((record): [unknown, Joined] => [record.id, { ...record, place: places.get(record.place_id as string)! }]));
   // 기록을 지워도 가짜 서버는 물고기·메뉴를 남기므로, 기록이 있는 행만 씁니다(실제 SQL의 inner join과 같음).
-  const linked = (rows: Row[] = []) => rows.filter((row) => records.has(row.record_id as string));
+  const linked = (rows: Row[] = []) => rows.filter((row) => records.has(row.record_id));
   return { records, linked, recordOf: (row: Row) => records.get(row.record_id)! };
 };
 
